@@ -10,4 +10,8 @@ review_guidelines = """
   rewrites in packages/common-utils/src/clickhouse/hotdataRewrites.ts are
   deliberate workarounds for open Hotdata issues, each tracked by an issue in
   this repo; do not recommend removing them until the linked issue closes.
+- BaseClickhouseClient.logQuery is upstream ClickStack behavior shared by every
+  client: it only logs when a customLogger is configured, and it logs the query
+  with the user's own filter values substituted. HotdataClient intentionally
+  reuses it unchanged; do not flag that logging as a credential exposure.
 """

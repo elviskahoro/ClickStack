@@ -16,6 +16,12 @@ export interface IConnection {
    *  it. When false/unset, `host` is a ClickHouse HTTP endpoint and PromQL
    *  queries use ClickHouse's prometheusQuery() function. */
   isPrometheusEndpoint?: boolean;
+  /** Query backend; unset means ClickHouse. For `hotdata`, `host` is the API
+   *  URL, `password` the API key, and the ids below select the workspace and
+   *  instant database. */
+  backend?: 'clickhouse' | 'hotdata';
+  hotdataWorkspaceId?: string;
+  hotdataDatabaseId?: string;
   /** How this connection came to exist, for IaC tooling. Named distinctly
    *  from `Dashboard.provisioned`, which is an unrelated boolean (machine-
    *  managed by ProvisionDashboardsTask) that DOES carry `default: false`.
@@ -55,6 +61,9 @@ export default mongoose.model<IConnection>(
       },
       hyperdxSettingPrefix: String,
       isPrometheusEndpoint: Boolean,
+      backend: { type: String, enum: ['clickhouse', 'hotdata'] },
+      hotdataWorkspaceId: String,
+      hotdataDatabaseId: String,
       // No `default` on purpose — see IConnection.platformProvisioned. A default of
       // false would erase the "unknown" state the export relies on.
       platformProvisioned: Boolean,

@@ -2,7 +2,7 @@ import { getMetadata } from '@hyperdx/common-utils/dist/core/metadata';
 import { splitAndTrimWithBracket } from '@hyperdx/common-utils/dist/core/utils';
 import { trace } from '@opentelemetry/api';
 
-import type { ClickhouseClient } from '@/clickhouse';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import { PREFER_BUILDER_OVER_SQL_NUDGE } from '@/mcp/tools/query/builderCatalog';
 import {

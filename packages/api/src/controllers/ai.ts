@@ -17,7 +17,7 @@ import * as chrono from 'chrono-node';
 import ms from 'ms';
 import z from 'zod/v3';
 
-import { ClickhouseClient } from '@/clickhouse';
+import { createClickhouseClient } from '@/clickhouse';
 import * as config from '@/config';
 import { ISource } from '@/models/source';
 import { parseJSON } from '@/utils/common';
@@ -87,11 +87,7 @@ export async function getAIMetadata(source: ISource) {
     throw new Api500Error('Invalid connection');
   }
 
-  const clickhouseClient = new ClickhouseClient({
-    host: connection.host,
-    username: connection.username,
-    password: connection.password,
-  });
+  const clickhouseClient = createClickhouseClient(connection);
 
   const metadata = getMetadata(clickhouseClient);
 

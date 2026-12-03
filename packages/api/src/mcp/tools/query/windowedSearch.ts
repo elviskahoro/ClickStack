@@ -13,7 +13,7 @@ import type {
 } from '@hyperdx/common-utils/dist/types';
 import { trace } from '@opentelemetry/api';
 
-import type { ClickhouseClient } from '@/clickhouse';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import {
   MCP_TIMEOUT_GRACE_MS,
   MCP_TOOL_TIMEOUT_MS,
@@ -274,7 +274,9 @@ export function partialSearchHint(
     (empty
       ? 'No rows were found before the limit. '
       : 'Returned rows are only those read before the limit and may not be the newest. ') +
-    `Narrow the range (e.g. startTime=${narrowStart.toISOString()} endTime=${range.endTime}) ` +
+    `Narrow the range (e.g. startTime=${narrowStart.toISOString()} endTime=${
+      range.endTime
+    }) ` +
     'or add filters to reduce the rows scanned.'
   );
 }

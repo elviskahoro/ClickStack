@@ -9,7 +9,19 @@ jest.mock('@/controllers/sources', () => ({ getSource: jest.fn() }));
 jest.mock('@/controllers/connection', () => ({
   getConnectionById: jest.fn(),
 }));
-jest.mock('@/clickhouse', () => ({ ClickhouseClient: jest.fn() }));
+jest.mock('@/clickhouse', () => ({
+  ClickhouseClient: jest.fn(),
+  createClickhouseClient: (
+    c: { host: string; username?: string; password?: string },
+    o: object = {},
+  ) =>
+    new (jest.requireMock('@/clickhouse').ClickhouseClient)({
+      host: c.host,
+      username: c.username,
+      password: c.password,
+      ...o,
+    }),
+}));
 jest.mock('@hyperdx/common-utils/dist/core/metadata', () => ({
   getMetadata: () => mockMetadata,
   tcFromSource: jest.requireActual('@hyperdx/common-utils/dist/core/metadata')

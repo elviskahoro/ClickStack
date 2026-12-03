@@ -21,7 +21,7 @@ import {
 import ms from 'ms';
 import os from 'os';
 
-import { ClickhouseClient } from '@/clickhouse';
+import { createClickhouseClient } from '@/clickhouse';
 import * as config from '@/config';
 import { NOT_VIRTUAL } from '@/controllers/user';
 import Connection from '@/models/connection';
@@ -187,10 +187,7 @@ const getClickhouseTableSize = async () => {
 
     // query clickhouse
     try {
-      const clickhouseClient = new ClickhouseClient({
-        host: connection.host,
-        username: connection.username,
-        password: connection.password,
+      const clickhouseClient = createClickhouseClient(connection, {
         // This client is only used by this job.
         attribution: { surface: 'api', label: 'usage-stats' },
       });

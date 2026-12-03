@@ -26,6 +26,16 @@ jest.mock('@/clickhouse', () => ({
   ClickhouseClient: jest.fn().mockImplementation(() => ({
     queryChartConfig: (...args: unknown[]) => mockQueryChartConfig(...args),
   })),
+  createClickhouseClient: (
+    c: { host: string; username?: string; password?: string },
+    o: object = {},
+  ) =>
+    new (jest.requireMock('@/clickhouse').ClickhouseClient)({
+      host: c.host,
+      username: c.username,
+      password: c.password,
+      ...o,
+    }),
 }));
 jest.mock('@hyperdx/common-utils/dist/core/metadata', () => ({
   ...jest.requireActual('@hyperdx/common-utils/dist/core/metadata'),

@@ -1,6 +1,9 @@
-import type { ClickhouseClientOptions } from '@hyperdx/common-utils/dist/clickhouse';
+import type {
+  BaseClickhouseClient,
+  ClickhouseClientOptions,
+} from '@hyperdx/common-utils/dist/clickhouse';
 
-import { ClickhouseClient } from '@/clickhouse';
+import { createClickhouseClient } from '@/clickhouse';
 import type { McpContext } from '@/mcp/tools/types';
 import { getMcpConnection } from '@/mcp/utils/connections';
 
@@ -21,17 +24,12 @@ export async function getMcpClickhouseClient(
   context: McpContext,
   connectionId: string,
   options?: Pick<ClickhouseClientOptions, 'requestTimeout'>,
-): Promise<ClickhouseClient> {
+): Promise<BaseClickhouseClient> {
   const connection = await getMcpConnection(context, connectionId, {
     selectPassword: true,
   });
   if (!connection) {
     throw new McpConnectionNotFoundError(connectionId);
   }
-  return new ClickhouseClient({
-    host: connection.host,
-    username: connection.username,
-    password: connection.password,
-    ...options,
-  });
+  return createClickhouseClient(connection, options);
 }

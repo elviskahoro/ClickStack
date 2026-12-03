@@ -2,7 +2,7 @@ import { quoteIdentifierIfNeeded } from '@hyperdx/common-utils/dist/core/metadat
 import { SourceKind } from '@hyperdx/common-utils/dist/types';
 import { trace } from '@opentelemetry/api';
 
-import type { ClickhouseClient } from '@/clickhouse';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import {
   clickHouseErrorResult,
@@ -252,12 +252,16 @@ async function describeTable(
     'mcp.describe_table.source_count': sources.length,
   });
 
-  const qualifiedName = `${quoteIdentifierIfNeeded(database)}.${quoteIdentifierIfNeeded(table)}`;
+  const qualifiedName = `${quoteIdentifierIfNeeded(
+    database,
+  )}.${quoteIdentifierIfNeeded(table)}`;
   const nextSteps =
     sources.length > 0
       ? {
           describeSource:
-            `This table backs ${sources.length === 1 ? 'a source' : 'sources'}. ` +
+            `This table backs ${
+              sources.length === 1 ? 'a source' : 'sources'
+            }. ` +
             `Call clickstack_describe_source with sourceId "${sources[0].id}" for attribute keys and sampled values, ` +
             'then query it with the builder tools (clickstack_table, clickstack_timeseries, clickstack_search) rather than clickstack_sql.',
         }

@@ -5,13 +5,11 @@ import PQueue from '@esm2cjs/p-queue';
 import * as clickhouse from '@hyperdx/common-utils/dist/clickhouse';
 import {
   chSqlToAliasMap,
+  type BaseClickhouseClient as ClickhouseClient,
   type QueryAttribution,
   ResponseJSON,
 } from '@hyperdx/common-utils/dist/clickhouse';
-import {
-  ClickhouseClient,
-  withQueryAttribution,
-} from '@hyperdx/common-utils/dist/clickhouse/node';
+import { withQueryAttribution } from '@hyperdx/common-utils/dist/clickhouse/node';
 import { tryOptimizeConfigWithMaterializedView } from '@hyperdx/common-utils/dist/core/materializedViews';
 import {
   getMetadata,
@@ -257,8 +255,12 @@ const makeQueryAlertError = (
   // For the client's own request timeout we know the configured limit; for
   // server-side timeouts the original ClickHouse message carries the limit.
   const message = isClientTimeoutOrAbortError(e)
-    ? `Alert query did not complete within the ${Math.round(requestTimeoutMs / 1000)}s evaluation timeout. ${QUERY_TIMEOUT_RETRY_NOTE}`
-    : `Alert query timed out before completing: ${getErrorMessage(e)}. ${QUERY_TIMEOUT_RETRY_NOTE}`;
+    ? `Alert query did not complete within the ${Math.round(
+        requestTimeoutMs / 1000,
+      )}s evaluation timeout. ${QUERY_TIMEOUT_RETRY_NOTE}`
+    : `Alert query timed out before completing: ${getErrorMessage(
+        e,
+      )}. ${QUERY_TIMEOUT_RETRY_NOTE}`;
   return makeAlertError(AlertErrorType.QUERY_TIMEOUT, message);
 };
 

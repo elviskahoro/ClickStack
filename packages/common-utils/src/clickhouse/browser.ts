@@ -9,6 +9,7 @@ import { createClient } from '@clickhouse/client-web';
 
 import { format } from '@/sqlFormatter';
 
+import { HotdataResultSet } from './hotdata';
 import {
   BaseClickhouseClient,
   ClickhouseClientOptions,
@@ -105,10 +106,51 @@ export const testLocalConnection = async ({
   }
 };
 
+const HOTDATA_PROXY_PATH = '/api/hotdata-proxy';
+
 export class ClickhouseClient extends BaseClickhouseClient {
-  constructor(options: ClickhouseClientOptions) {
+  /** Connections that run on Hotdata. Their queries go to the API's
+   *  hotdata-proxy route instead of the ClickHouse HTTP proxy. */
+  private readonly hotdataConnectionIds: ReadonlySet<string>;
+
+  constructor(
+    options: ClickhouseClientOptions & {
+      hotdataConnectionIds?: ReadonlySet<string>;
+    },
+  ) {
     // Log queries to devtools by default so SQL stays inspectable in all builds
     super({ ...options, customLogger: options.customLogger ?? consoleLogger });
+    this.hotdataConnectionIds = options.hotdataConnectionIds ?? new Set();
+  }
+
+  private async queryHotdataProxy<Format extends DataFormat>({
+    query,
+    format = 'JSON' as Format,
+    query_params = {},
+    abort_signal,
+    connectionId,
+  }: QueryInputs<Format>): Promise<BaseResultSet<ReadableStream, Format>> {
+    this.logQuery(query, query_params);
+    const res = await fetch(`${window.origin}${HOTDATA_PROXY_PATH}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-hyperdx-connection-id': connectionId!,
+      },
+      body: JSON.stringify({ query, query_params }),
+      signal: abort_signal,
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      throw new Error(
+        body?.message ?? `Hotdata query failed (HTTP ${res.status})`,
+      );
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- shim implements the used subset
+    return new HotdataResultSet(
+      await res.json(),
+      format,
+    ) as unknown as BaseResultSet<ReadableStream, Format>;
   }
 
   // This subclass always builds a web client, so narrow the base class's
@@ -161,6 +203,15 @@ export class ClickhouseClient extends BaseClickhouseClient {
     queryId,
     shouldSkipApplySettings,
   }: QueryInputs<Format>): Promise<BaseResultSet<ReadableStream, Format>> {
+    if (connectionId && this.hotdataConnectionIds.has(connectionId)) {
+      return this.queryHotdataProxy({
+        query,
+        format,
+        query_params,
+        abort_signal,
+        connectionId,
+      });
+    }
     // FIXME: we couldn't initialize the client in the constructor
     // since the window is not avalible
     if (this.client == null) {

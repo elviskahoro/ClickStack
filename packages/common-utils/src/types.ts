@@ -1018,7 +1018,9 @@ export const validateAlertScheduleOffsetMinutes = (
   if (scheduleOffsetMinutes >= intervalMinutes) {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
-      message: `scheduleOffsetMinutes must be less than ${intervalMinutes} minute${intervalMinutes === 1 ? '' : 's'}`,
+      message: `scheduleOffsetMinutes must be less than ${intervalMinutes} minute${
+        intervalMinutes === 1 ? '' : 's'
+      }`,
       path: ['scheduleOffsetMinutes'],
     });
   }
@@ -2681,6 +2683,12 @@ export const ConnectionSchema = z.object({
     .optional()
     .nullable(),
   isPrometheusEndpoint: z.boolean().optional(),
+  /** Query backend. Unset means ClickHouse. For `hotdata`, `host` is the
+   *  Hotdata API URL (e.g. https://api.hotdata.dev/v1), `password` is the API
+   *  key, and the two ids below pick the workspace and instant database. */
+  backend: z.enum(['clickhouse', 'hotdata']).optional(),
+  hotdataWorkspaceId: z.string().optional(),
+  hotdataDatabaseId: z.string().optional(),
 });
 
 export type Connection = z.infer<typeof ConnectionSchema>;

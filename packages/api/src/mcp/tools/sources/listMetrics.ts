@@ -3,7 +3,7 @@ import { SourceKind } from '@hyperdx/common-utils/dist/types';
 import { trace } from '@opentelemetry/api';
 import { z } from 'zod/v3';
 
-import type { ClickhouseClient } from '@/clickhouse';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import { parseTimeRange } from '@/mcp/tools/query/helpers';
 import type { McpContext, ToolRegistrar } from '@/mcp/tools/types';
@@ -146,7 +146,9 @@ async function listMetricsImpl(
     // Cursor points at a kind that's not in scope for this call —
     // safer to error than silently skip.
     return mcpUserError(
-      `Cursor references kind "${cursor!.kind}" but that kind is not in scope for this call. Drop the kind filter or pass a matching cursor.`,
+      `Cursor references kind "${
+        cursor!.kind
+      }" but that kind is not in scope for this call. Drop the kind filter or pass a matching cursor.`,
     );
   }
 

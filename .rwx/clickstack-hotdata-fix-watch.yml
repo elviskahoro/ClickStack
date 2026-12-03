@@ -1,7 +1,7 @@
 # clickstack-hotdata-fix-watch: flag ClickStack-fork issues whose upstream Hotdata issue (hotdata-dev/hotdata-cli) has closed.
 # Program: ci/main.py clickstack-hotdata-fix-watch (Dagger; logic in ci/clickstack_hotdata_fix_watch.py,
 # pairs in ci/clickstack_hotdata_fix_watch.json). `rwx run` is a dry run; cron applies.
-# Auth: the RWX GitHub app installation token for elviskahoro (no vault).
+# Auth: the rwx-automation-elviskahoro GitHub app token from the code-review vault.
 on:
   cli:
     init:
@@ -91,8 +91,9 @@ tasks:
     cache: false
     timeout: 20m
     env:
-      # The RWX GitHub app installation token; needs issues:write on this repo for --apply.
-      GH_TOKEN: ${{ github['elviskahoro'].token }}
+      # rwx-automation-elviskahoro app token (code-review vault): it can write issues;
+      # the default RWX app token cannot (403 "Resource not accessible by integration").
+      GH_TOKEN: ${{ vaults['code-review'].github-apps.rwx-automation-elviskahoro.token }}
       APPLY: ${{ init.apply }}
     run: |
       set -euo pipefail

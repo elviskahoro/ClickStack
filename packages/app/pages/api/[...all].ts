@@ -1,6 +1,8 @@
 import { NextApiRequest, NextApiResponse } from 'next';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 
+import { loadInlineApi } from '@/inlineApi';
+
 const DEFAULT_SERVER_URL = `http://127.0.0.1:${process.env.HYPERDX_API_PORT}`;
 
 export const config = {
@@ -18,13 +20,11 @@ const isInlineApi = process.env.HDX_PREVIEW_INLINE_API === 'true';
 
 export default async (req: NextApiRequest, res: NextApiResponse) => {
   if (isInlineApi) {
-    // Lazy require so non-preview production builds
-    const inlineApi = await import(
-      /* webpackIgnore: true */
-      /* turbopackIgnore: true */
-      '@hyperdx/api/build/serverless'
-    );
-    const handler = inlineApi.default ?? inlineApi;
+    const inlineApi = await loadInlineApi('serverless');
+    const handler =
+      typeof inlineApi.default === 'function'
+        ? inlineApi.default
+        : (inlineApi.default?.default ?? inlineApi.serverlessHandler);
     return handler(req, res);
   }
 

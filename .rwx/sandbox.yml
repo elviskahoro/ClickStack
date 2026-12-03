@@ -1,0 +1,58 @@
+# Cloud sandbox for working on the Hotdata port: Node 24 + yarn deps, plus Docker
+# for the integration-test services (ClickHouse and Mongo-compatible DocumentDB
+# from docker-compose.ci.yml). Use it with:
+#   rwx sandbox exec -- <command>      # e.g. yarn workspace @hyperdx/common-utils ci:unit
+#   rwx sandbox background --key ci -- docker compose -f docker-compose.ci.yml up db ch-server
+# Integration tests (inside the sandbox; 127.0.0.1 because `localhost` resets on IPv6):
+#   rwx sandbox background --key ci --port 39999 -- docker compose -f docker-compose.ci.yml up db ch-server
+#   rwx sandbox exec -- python3 scripts/seed-ci-clickhouse.py <user> <password>   # creds in packages/api/.env.test
+#   rwx sandbox exec -- bash -c 'cd packages/common-utils && yarn build'
+#   rwx sandbox exec -- bash -c 'cd packages/api && CLICKHOUSE_HOST=http://127.0.0.1:18123 \
+#     MONGO_URI="mongodb://hyperdx:hyperdx@127.0.0.1:39999/hyperdx-test?tls=true&tlsAllowInvalidCertificates=true&authMechanism=SCRAM-SHA-256" \
+#     DOTENV_CONFIG_PATH=.env.test npx jest --config jest.int.config.js --runInBand --forceExit <test file>'
+# The first docker compose run builds the DocumentDB image from source (~10 min).
+# Local changes sync up before each exec and back down afterwards.
+on:
+  cli:
+    init:
+      commit-sha: ${{ event.git.sha }}
+
+base:
+  image: ubuntu:24.04
+  config: rwx/base 1.2.0
+
+tasks:
+  - key: code
+    call: git/clone 2.4.1
+    with:
+      preserve-git-dir: true
+      repository: https://github.com/elviskahoro/ClickStack.git
+      ref: ${{ init.commit-sha }}
+      github-token: ${{ github['elviskahoro'].token }}
+
+  - key: node
+    use: code
+    filter: [.nvmrc]
+    call: nodejs/install 1.2.1
+    with:
+      node-version-file: .nvmrc
+
+  # Only the lockfile and manifests are read, so source edits never invalidate
+  # the installed dependencies.
+  - key: deps
+    use: [node, code]
+    filter:
+      - package.json
+      - yarn.lock
+      - .yarnrc.yml
+      - .yarn
+      - packages/*/package.json
+    run: |
+      set -euo pipefail
+      corepack enable
+      yarn install --immutable
+
+  - key: sandbox
+    use: [code, deps]
+    docker: true
+    run: rwx-sandbox

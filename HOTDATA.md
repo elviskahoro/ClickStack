@@ -52,7 +52,11 @@ DumboDB does not support TTL indexes, which ClickStack used for session expiry,
 team invites (30 days) and alert history (30 days). With
 `MONGO_TTL_INDEXES=false` those indexes are created without an expiry, the
 session store removes expired sessions itself, and the `mongo-retention` task
-(`hyperdx task mongo-retention`, run it alongside `check-alerts`) deletes
-expired invites and alert history. Everything else in the API's integration
+(`hyperdx task mongo-retention`) deletes expired invites and alert history; the
+production image's entrypoint starts it automatically when
+`MONGO_TTL_INDEXES=false`. Set the flag on a fresh server: Mongoose never drops
+indexes, so a database that already has the TTL indexes keeps expiring documents
+itself. With the interval session cleanup, the sessions collection is scanned
+every 10 minutes (it has no `expires` index); sessions stay small. Everything else in the API's integration
 suite ran unmodified against DumboDB (see the PR for the exact runs). DumboDB is
 pre-1.0 and not yet production-ready by its own README.

@@ -1,3 +1,4 @@
+import { connectDB, mongooseConnection } from '@/models';
 import AlertHistory from '@/models/alertHistory';
 import TeamInvite from '@/models/teamInvite';
 import { ALERT_HISTORY_TTL_MS, TEAM_INVITE_TTL_MS } from '@/models/ttl';
@@ -28,6 +29,9 @@ export default class MongoRetentionTask implements HdxTask {
   constructor(private args: MongoRetentionTaskArgs) {}
 
   async execute(): Promise<void> {
+    // Tasks run in their own process, so open the connection here. Skip index
+    // syncing: this task must not (re)create indexes.
+    await connectDB({ autoIndex: false });
     const deleted = await deleteExpiredDocuments();
     logger.info(deleted, 'mongo-retention removed expired documents');
   }
@@ -36,5 +40,7 @@ export default class MongoRetentionTask implements HdxTask {
     return this.args.taskName;
   }
 
-  async asyncDispose(): Promise<void> {}
+  async asyncDispose(): Promise<void> {
+    await mongooseConnection.close();
+  }
 }

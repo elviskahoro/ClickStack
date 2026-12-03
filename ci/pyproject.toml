@@ -1,0 +1,15 @@
+[project]
+name = "ci"
+version = "0.0.0"
+description = "Dagger CI program (plain SDK, no module). Run via ci/run.sh."
+requires-python = ">=3.13"
+dependencies = [
+  # Keep in lockstep with DAGGER_VERSION in .rwx/clickstack-hotdata-fix-watch.yml.
+  "dagger-io==0.21.10",
+  "anyio==4.14.2",
+]
+
+[tool.uv]
+# Dependency cooldown: ignore packages published in the last 7 days.
+exclude-newer = "7 days"
+package = false

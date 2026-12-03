@@ -1,0 +1,47 @@
+{
+  "fork": "elviskahoro/ClickStack",
+  "upstream": "hotdata-dev/hotdata-cli",
+  "label": "upstream-fixed",
+  "pairs": [
+    {
+      "fork": 1,
+      "upstream": 385
+    },
+    {
+      "fork": 2,
+      "upstream": 386
+    },
+    {
+      "fork": 3,
+      "upstream": 387
+    },
+    {
+      "fork": 4,
+      "upstream": 388
+    },
+    {
+      "fork": 5,
+      "upstream": 389
+    },
+    {
+      "fork": 6,
+      "upstream": 390
+    },
+    {
+      "fork": 7,
+      "upstream": 391
+    },
+    {
+      "fork": 8,
+      "upstream": 392
+    },
+    {
+      "fork": 9,
+      "upstream": 393
+    },
+    {
+      "fork": 10,
+      "upstream": 394
+    }
+  ]
+}

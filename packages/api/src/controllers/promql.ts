@@ -16,6 +16,7 @@ import { z } from 'zod/v3';
 
 import { ClickhouseClient } from '@/clickhouse';
 import { getConnectionById } from '@/controllers/connection';
+import { Api400Error } from '@/utils/errors';
 import { getSource } from '@/controllers/sources';
 import {
   connectionPrometheusHttpApiSupport,
@@ -300,6 +301,9 @@ export async function getPromqlLabelCatalog({
   if (!connection) {
     throw new Error('Connection not found');
   }
+  if (connection.backend === 'hotdata') {
+    throw new Api400Error(PROMQL_HOTDATA_UNSUPPORTED);
+  }
 
   if (connection.isPrometheusEndpoint) {
     const params = {
@@ -386,6 +390,9 @@ export async function resolvePromqlTarget(
 
   if (!connection) {
     return { status: 404, error: 'Connection not found' };
+  }
+  if (connection.backend === 'hotdata') {
+    return { status: 400, error: PROMQL_HOTDATA_UNSUPPORTED };
   }
 
   return {
@@ -481,6 +488,11 @@ export function newPromqlClickhouseClient(connection: {
 }
 
 const PROBE_TIMEOUT_MS = 5_000;
+
+/** PromQL runs through ClickHouse-only functions (prometheusQuery and the
+ *  Prometheus HTTP handler), which Hotdata does not have. */
+export const PROMQL_HOTDATA_UNSUPPORTED =
+  'PromQL is not supported on Hotdata connections';
 
 // How long a probe answer is kept. A server's version and handler config
 // change rarely, and a stale answer only costs errors until the entry expires.
@@ -600,8 +612,10 @@ export async function connectionServesPrometheusHttpApi(connection: {
   username: string;
   password?: string;
   isPrometheusEndpoint?: boolean;
+  backend?: 'clickhouse' | 'hotdata';
 }): Promise<boolean> {
   if (connection.isPrometheusEndpoint) return false;
+  if (connection.backend === 'hotdata') return false;
   const support = await prometheusHttpApiSupport(
     newPromqlClickhouseClient(connection),
     connection,

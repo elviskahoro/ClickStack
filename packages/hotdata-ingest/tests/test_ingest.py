@@ -192,3 +192,66 @@ def test_bearer_auth_rejects_missing_and_wrong_tokens():
     assert authorized("t", "Bearer t")
     assert not authorized("t", "Bearer x")
     assert not authorized("t", "")
+
+
+def test_logs_get_clickstack_computed_columns():
+    (row,) = convert.logs_rows(LOGS)
+    assert row["LogAttributeItems"] == ["http.status=500"]
+    assert "k8s.pod.name=api-1" in row["ResourceAttributeItems"]
+    assert row["__hdx_materialized_k8s.pod.name"] == "api-1"
+    assert row["__hdx_materialized_k8s.node.name"] == ""
+    table = pq.read_table(io.BytesIO(to_parquet(TABLES["otel_logs"], [row])))
+    assert table.column("LogAttributeItems").to_pylist() == [["http.status=500"]]
+
+
+def test_traces_get_items_and_sample_rate():
+    (row,) = convert.traces_rows(TRACES)
+    assert row["ResourceAttributeItems"] == ["service.name=web"]
+    assert row["SampleRate"] == 1
+
+
+def test_histograms_are_kept():
+    payload = {
+        "resourceMetrics": [
+            {
+                "scopeMetrics": [
+                    {
+                        "metrics": [
+                            {
+                                "name": "latency",
+                                "histogram": {
+                                    "aggregationTemporality": 2,
+                                    "dataPoints": [
+                                        {
+                                            "timeUnixNano": "9",
+                                            "count": "3",
+                                            "sum": 6.0,
+                                            "bucketCounts": ["1", "2"],
+                                            "explicitBounds": [5.0],
+                                            "min": 1.0,
+                                            "max": 3.0,
+                                        }
+                                    ],
+                                },
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+    (row,) = convert.metrics_rows(payload)["otel_metrics_histogram"]
+    assert row["Count"] == 3 and row["BucketCounts"] == [1, 2] and row["ExplicitBounds"] == [5.0]
+    assert "Value" not in row
+    table = pq.read_table(io.BytesIO(to_parquet(TABLES["otel_metrics_histogram"], [row])))
+    assert table.num_rows == 1
+
+
+def test_rrweb_events_route_to_sessions():
+    payload = json.loads(json.dumps(LOGS))
+    rec = payload["resourceLogs"][0]["scopeLogs"][0]["logRecords"][0]
+    rec["attributes"].append({"key": "rr-web.event", "value": {"stringValue": "full-snapshot"}})
+    sink = FakeSink()
+    b = Batcher(sink, max_rows=1)
+    assert handle(b, "/v1/logs", "application/json", json.dumps(payload).encode())[0] == 200
+    assert sink.loads == [("hyperdx_sessions", 1)]

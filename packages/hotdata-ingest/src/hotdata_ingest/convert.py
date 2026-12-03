@@ -71,6 +71,34 @@ def _hex(v: Any) -> str:
     return v if isinstance(v, str) else ""
 
 
+def items(kv: list[tuple[str, str]]) -> list[str]:
+    """ClickStack's `*AttributeItems`: `key=value` strings."""
+    return [f"{k}={v}" for k, v in kv]
+
+
+def _get(kv: list[tuple[str, str]], key: str) -> str:
+    return next((v for k, v in kv if k == key), "")
+
+
+def _with_log_computed(row: dict[str, Any]) -> dict[str, Any]:
+    from .schema import LOGS_MATERIALIZED_RESOURCE_KEYS
+
+    r = row["ResourceAttributes"]
+    for key in LOGS_MATERIALIZED_RESOURCE_KEYS:
+        row[f"__hdx_materialized_{key}"] = _get(r, key)
+    row["__hdx_materialized_session.id"] = _get(row["LogAttributes"], "session.id")
+    row["__hdx_materialized_rum.sessionId"] = _get(r, "rum.sessionId")
+    row["ResourceAttributeItems"] = items(r)
+    row["ScopeAttributeItems"] = items(row["ScopeAttributes"])
+    row["LogAttributeItems"] = items(row["LogAttributes"])
+    return row
+
+
+def is_session_event(row: dict[str, Any]) -> bool:
+    """rrweb session-replay events go to hyperdx_sessions (same rule as the collector config)."""
+    return any(k == "rr-web.event" for k, _ in row["LogAttributes"])
+
+
 def logs_rows(payload: dict[str, Any]) -> list[dict[str, Any]]:
     out = []
     for rl in payload.get("resourceLogs", []):
@@ -100,6 +128,9 @@ def logs_rows(payload: dict[str, Any]) -> list[dict[str, Any]]:
                         "EventName": lr.get("eventName", ""),
                     }
                 )
+    for row in out:
+        _with_log_computed(row)
+        row["TimestampTime"] = row["Timestamp"] // 1000  # microseconds
     return out
 
 
@@ -141,24 +172,35 @@ def traces_rows(payload: dict[str, Any]) -> list[dict[str, Any]]:
                         "Links.Attributes": [attrs(x.get("attributes")) for x in links],
                     }
                 )
+                row = out[-1]
+                span_attrs = row["SpanAttributes"]
+                row["__hdx_materialized_rum.sessionId"] = _get(rattrs, "rum.sessionId")
+                try:
+                    rate = int(_get(span_attrs, "SampleRate") or 0)
+                except ValueError:
+                    rate = 0
+                row["SampleRate"] = max(rate, 1)
+                row["ResourceAttributeItems"] = items(rattrs)
+                row["SpanAttributeItems"] = items(span_attrs)
     return out
 
 
 def metrics_rows(payload: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
-    """Gauge and sum data points only; histograms and summaries are dropped."""
+    """Gauge, sum and histogram data points; exponential histograms and summaries are dropped."""
     gauge: list[dict[str, Any]] = []
     total: list[dict[str, Any]] = []
+    hist: list[dict[str, Any]] = []
     for rm in payload.get("resourceMetrics", []):
         rattrs = attrs(rm.get("resource", {}).get("attributes"))
         for sm in rm.get("scopeMetrics", []):
             scope = sm.get("scope", {})
             for m in sm.get("metrics", []):
-                kind = "gauge" if "gauge" in m else "sum" if "sum" in m else None
+                kind = next((k for k in ("gauge", "sum", "histogram") if k in m), None)
                 if kind is None:
                     continue
                 body = m[kind]
                 for dp in body.get("dataPoints", []):
-                    value = dp.get("asDouble", dp.get("asInt", 0))
+                    value = dp.get("asDouble", dp.get("asInt", 0)) if kind != "histogram" else 0
                     row = {
                         "ResourceAttributes": rattrs,
                         "ResourceSchemaUrl": rm.get("schemaUrl", ""),
@@ -182,13 +224,31 @@ def metrics_rows(payload: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
                         "Exemplars.SpanId": [],
                         "Exemplars.TraceId": [],
                     }
-                    if kind == "sum":
+                    if kind == "histogram":
+                        del row["Value"]
+                        row.update(
+                            {
+                                "Count": int(dp.get("count", 0)),
+                                "Sum": float(dp.get("sum", 0.0)),
+                                "BucketCounts": [int(x) for x in dp.get("bucketCounts", [])],
+                                "ExplicitBounds": [float(x) for x in dp.get("explicitBounds", [])],
+                                "Min": float(dp.get("min", 0.0)),
+                                "Max": float(dp.get("max", 0.0)),
+                                "AggregationTemporality": _enum(body.get("aggregationTemporality")),
+                            }
+                        )
+                        hist.append(row)
+                    elif kind == "sum":
                         row["AggregationTemporality"] = _enum(body.get("aggregationTemporality"))
                         row["IsMonotonic"] = bool(body.get("isMonotonic", False))
                         total.append(row)
                     else:
                         gauge.append(row)
-    return {"otel_metrics_gauge": gauge, "otel_metrics_sum": total}
+    return {
+        "otel_metrics_gauge": gauge,
+        "otel_metrics_sum": total,
+        "otel_metrics_histogram": hist,
+    }
 
 
 def from_protobuf(kind: str, body: bytes) -> dict[str, Any]:

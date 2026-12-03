@@ -34,6 +34,42 @@ LOGS = pa.schema(
     ]
 )
 
+# ClickStack's tables declare these as ClickHouse ALIAS/MATERIALIZED columns
+# and its queries read them by name. Hotdata has no computed columns
+# (hotdata-cli#392), so they are written as ordinary columns at ingest.
+LOGS_MATERIALIZED_RESOURCE_KEYS = [
+    "k8s.cluster.name",
+    "k8s.container.name",
+    "k8s.deployment.name",
+    "k8s.namespace.name",
+    "k8s.node.name",
+    "k8s.pod.name",
+    "k8s.pod.uid",
+    "deployment.environment.name",
+]
+ITEMS = pa.list_(STR)
+
+LOGS = pa.schema(
+    list(LOGS)
+    + [pa.field(f"__hdx_materialized_{k}", STR) for k in LOGS_MATERIALIZED_RESOURCE_KEYS]
+    + [
+        pa.field("__hdx_materialized_session.id", STR),
+        pa.field("ResourceAttributeItems", ITEMS),
+        pa.field("ScopeAttributeItems", ITEMS),
+        pa.field("LogAttributeItems", ITEMS),
+    ]
+)
+
+SESSIONS = pa.schema(
+    [f for f in LOGS if not f.name.startswith("__hdx_materialized_k8s")
+     and not f.name.startswith("__hdx_materialized_deployment")
+     and f.name not in ("EventName",)]
+    + [
+        pa.field("TimestampTime", TS_S),
+        pa.field("__hdx_materialized_rum.sessionId", STR),
+    ]
+)
+
 TRACES = pa.schema(
     [
         pa.field("Timestamp", TS_NS),
@@ -58,6 +94,10 @@ TRACES = pa.schema(
         pa.field("Links.SpanId", pa.list_(STR)),
         pa.field("Links.TraceState", pa.list_(STR)),
         pa.field("Links.Attributes", pa.list_(MAP)),
+        pa.field("__hdx_materialized_rum.sessionId", STR),
+        pa.field("SampleRate", pa.int64()),
+        pa.field("ResourceAttributeItems", ITEMS),
+        pa.field("SpanAttributeItems", ITEMS),
     ]
 )
 
@@ -93,9 +133,28 @@ METRICS_SUM = pa.schema(
     )
 )
 
+METRICS_HISTOGRAM = pa.schema(
+    [
+        f
+        for f in _metric_fields([])
+        if f.name != "Value"
+    ]
+    + [
+        pa.field("Count", pa.int64()),
+        pa.field("Sum", pa.float64()),
+        pa.field("BucketCounts", pa.list_(pa.int64())),
+        pa.field("ExplicitBounds", pa.list_(pa.float64())),
+        pa.field("Min", pa.float64()),
+        pa.field("Max", pa.float64()),
+        pa.field("AggregationTemporality", pa.int64()),
+    ]
+)
+
 TABLES: dict[str, pa.Schema] = {
     "otel_logs": LOGS,
     "otel_traces": TRACES,
     "otel_metrics_gauge": METRICS_GAUGE,
     "otel_metrics_sum": METRICS_SUM,
+    "otel_metrics_histogram": METRICS_HISTOGRAM,
+    "hyperdx_sessions": SESSIONS,
 }

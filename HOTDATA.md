@@ -28,5 +28,8 @@ How it works:
   tracked as issues in this repo, each mirroring a `hotdata-dev/hotdata-cli`
   issue.
 
-Not supported yet: PromQL (uses ClickHouse functions), the connection form UI,
-and the OTLP ingest path.
+Ingest: `packages/hotdata-ingest` receives OTLP and writes these tables,
+including the computed columns ClickStack reads.
+
+Not supported yet: PromQL (returns a clear "not supported on Hotdata
+connections" error), histogram percentile charts, and the connection form UI.

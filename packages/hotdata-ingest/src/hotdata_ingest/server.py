@@ -34,7 +34,9 @@ def handle(batcher: Batcher, path: str, content_type: str, body: bytes) -> tuple
         else:
             return 415, b'{"error":"use application/json or application/x-protobuf"}'
         if kind == "logs":
-            batcher.add("otel_logs", convert.logs_rows(payload))
+            rows = convert.logs_rows(payload)
+            batcher.add("otel_logs", [r for r in rows if not convert.is_session_event(r)])
+            batcher.add("hyperdx_sessions", [r for r in rows if convert.is_session_event(r)])
         elif kind == "traces":
             batcher.add("otel_traces", convert.traces_rows(payload))
         else:

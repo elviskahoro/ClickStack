@@ -14,7 +14,7 @@ import {
   type TTraceSource,
 } from '@hyperdx/common-utils/dist/types';
 
-import type { ClickhouseClient } from '@/clickhouse';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { durationDivisor, mcpQuerySettings } from '@/mcp/tools/trace/shared';
 
 import type { WindowStats } from './rank';
@@ -78,7 +78,9 @@ export function baseConfig(
   if (input.services?.length) {
     filters.push({
       type: 'sql',
-      condition: `${source.serviceNameExpression} IN (${sqlList(input.services)})`,
+      condition: `${source.serviceNameExpression} IN (${sqlList(
+        input.services,
+      )})`,
     });
   }
   return {

@@ -14,7 +14,7 @@ import {
   isTraceSource,
 } from '@hyperdx/common-utils/dist/types';
 
-import { ClickhouseClient } from '@/clickhouse';
+import { createClickhouseClient } from '@/clickhouse';
 import { getConnectionById } from '@/controllers/connection';
 import { getSource } from '@/controllers/sources';
 import type { ExternalDashboardSearchRequestConfig } from '@/utils/zod';
@@ -126,12 +126,10 @@ export async function runSearchConfig({
       ? maxExecSeconds * 1000 + 2_000
       : undefined;
 
-  const clickhouseClient = new ClickhouseClient({
-    host: connection.host,
-    username: connection.username,
-    password: connection.password,
-    ...(requestTimeout != null ? { requestTimeout } : {}),
-  });
+  const clickhouseClient = createClickhouseClient(
+    connection,
+    requestTimeout != null ? { requestTimeout } : {},
+  );
 
   const searchBase = buildSearchChartConfig(source, {
     where: typeof config.where === 'string' ? config.where : '',

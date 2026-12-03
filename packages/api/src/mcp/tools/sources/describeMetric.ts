@@ -10,7 +10,7 @@ import { getMetadata } from '@hyperdx/common-utils/dist/core/metadata';
 import { SourceKind } from '@hyperdx/common-utils/dist/types';
 import { z } from 'zod/v3';
 
-import type { ClickhouseClient } from '@/clickhouse';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import {
   clickHouseErrorResult,
@@ -186,7 +186,9 @@ async function fetchUnitAndDescription({
       : []),
     ...(hasDescription
       ? [
-          chSql`anyLast(${{ Identifier: 'MetricDescription' }}) AS MetricDescription`,
+          chSql`anyLast(${{
+            Identifier: 'MetricDescription',
+          }}) AS MetricDescription`,
         ]
       : []),
   ];
@@ -201,8 +203,12 @@ async function fetchUnitAndDescription({
       SELECT ${concatChSql(', ', innerProjections)}
       FROM ${tableExpr({ database: databaseName, table: tableName })}
       WHERE MetricName = ${{ String: metricName }}
-        AND TimeUnix >= fromUnixTimestamp64Milli(${{ Int64: startDate.getTime() }})
-        AND TimeUnix <= fromUnixTimestamp64Milli(${{ Int64: endDate.getTime() }})
+        AND TimeUnix >= fromUnixTimestamp64Milli(${{
+          Int64: startDate.getTime(),
+        }})
+        AND TimeUnix <= fromUnixTimestamp64Milli(${{
+          Int64: endDate.getTime(),
+        }})
       LIMIT ${{ Int32: METRIC_ATTR_KEYS_SAMPLE_SIZE }}
     )
   `;
@@ -287,7 +293,9 @@ async function fetchAttributeKeys({
 
   const aggProjections = mapColumns.map(
     col =>
-      chSql`arrayDistinct(arrayFlatten(groupArray(mapKeys(${{ Identifier: col.name }})))) AS ${{ Identifier: col.name }}`,
+      chSql`arrayDistinct(arrayFlatten(groupArray(mapKeys(${{
+        Identifier: col.name,
+      }})))) AS ${{ Identifier: col.name }}`,
   );
 
   // Aggregate from a bounded sample of matching rows. The inner LIMIT
@@ -302,8 +310,12 @@ async function fetchAttributeKeys({
       SELECT ${concatChSql(', ', sampleProjections)}
       FROM ${tableExpr({ database: databaseName, table: tableName })}
       WHERE MetricName = ${{ String: metricName }}
-        AND TimeUnix >= fromUnixTimestamp64Milli(${{ Int64: startDate.getTime() }})
-        AND TimeUnix <= fromUnixTimestamp64Milli(${{ Int64: endDate.getTime() }})
+        AND TimeUnix >= fromUnixTimestamp64Milli(${{
+          Int64: startDate.getTime(),
+        }})
+        AND TimeUnix <= fromUnixTimestamp64Milli(${{
+          Int64: endDate.getTime(),
+        }})
       LIMIT ${{ Int32: METRIC_ATTR_KEYS_SAMPLE_SIZE }}
     )
   `;
@@ -430,8 +442,12 @@ async function sampleAttributeValues({
       SELECT ${concatChSql(', ', sampleProjections)}
       FROM ${tableExpr({ database: databaseName, table: tableName })}
       WHERE MetricName = ${{ String: metricName }}
-        AND TimeUnix >= fromUnixTimestamp64Milli(${{ Int64: startDate.getTime() }})
-        AND TimeUnix <= fromUnixTimestamp64Milli(${{ Int64: endDate.getTime() }})
+        AND TimeUnix >= fromUnixTimestamp64Milli(${{
+          Int64: startDate.getTime(),
+        }})
+        AND TimeUnix <= fromUnixTimestamp64Milli(${{
+          Int64: endDate.getTime(),
+        }})
       LIMIT ${{ Int32: METRIC_ATTR_KEYS_SAMPLE_SIZE }}
     )
   `;
@@ -517,7 +533,11 @@ async function describeMetricImpl(
   const tableName = source.metricTables[kind];
   if (!tableName) {
     return mcpUserError(
-      `Source "${input.sourceId}" has no "${kind}" metric table populated. Populated kinds: ${Object.keys(source.metricTables).join(', ')}.`,
+      `Source "${
+        input.sourceId
+      }" has no "${kind}" metric table populated. Populated kinds: ${Object.keys(
+        source.metricTables,
+      ).join(', ')}.`,
     );
   }
 

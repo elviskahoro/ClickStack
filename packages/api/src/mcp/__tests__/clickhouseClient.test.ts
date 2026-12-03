@@ -4,7 +4,19 @@ const mockClickhouseClient = jest.fn();
 jest.mock('@/controllers/connection', () => ({
   getConnectionById: (...args: unknown[]) => mockGetConnectionById(...args),
 }));
-jest.mock('@/clickhouse', () => ({ ClickhouseClient: mockClickhouseClient }));
+jest.mock('@/clickhouse', () => ({
+  ClickhouseClient: mockClickhouseClient,
+  createClickhouseClient: (
+    c: { host: string; username?: string; password?: string },
+    o: object = {},
+  ) =>
+    new (jest.requireMock('@/clickhouse').ClickhouseClient)({
+      host: c.host,
+      username: c.username,
+      password: c.password,
+      ...o,
+    }),
+}));
 
 import type { McpContext } from '@/mcp/tools/types';
 import {

@@ -3,7 +3,7 @@ import {
   concatChSql,
   tableExpr,
 } from '@hyperdx/common-utils/dist/clickhouse';
-import { ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse/node';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import type { Metadata } from '@hyperdx/common-utils/dist/core/metadata';
 
 import logger from '@/utils/logger';
@@ -196,7 +196,9 @@ async function fetchMetricNameEnrichments({
       : []),
     ...(hasDescription
       ? [
-          chSql`argMax(${{ Identifier: 'MetricDescription' }}, TimeUnix) AS MetricDescription`,
+          chSql`argMax(${{
+            Identifier: 'MetricDescription',
+          }}, TimeUnix) AS MetricDescription`,
         ]
       : []),
   ];
@@ -208,8 +210,12 @@ async function fetchMetricNameEnrichments({
     SELECT ${concatChSql(', ', projections)}
     FROM ${tableExpr({ database: databaseName, table: tableName })}
     WHERE MetricName IN (${namePlaceholders})
-      AND TimeUnix >= fromUnixTimestamp64Milli(${{ Int64: dateRange[0].getTime() }})
-      AND TimeUnix <= fromUnixTimestamp64Milli(${{ Int64: dateRange[1].getTime() }})
+      AND TimeUnix >= fromUnixTimestamp64Milli(${{
+        Int64: dateRange[0].getTime(),
+      }})
+      AND TimeUnix <= fromUnixTimestamp64Milli(${{
+        Int64: dateRange[1].getTime(),
+      }})
     GROUP BY MetricName
   `;
 

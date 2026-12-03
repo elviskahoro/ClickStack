@@ -9,7 +9,7 @@ import {
 import type { ChartConfigWithDateRange } from '@hyperdx/common-utils/dist/types';
 import { DisplayType } from '@hyperdx/common-utils/dist/types';
 
-import type { ClickhouseClient } from '@/clickhouse';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import type { McpContext } from '@/mcp/tools/types';
 import {
   getMcpClickhouseClient,

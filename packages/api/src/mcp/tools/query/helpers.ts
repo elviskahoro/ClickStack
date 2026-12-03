@@ -26,7 +26,7 @@ import {
 import { ObjectId } from 'mongodb';
 import ms from 'ms';
 
-import type { ClickhouseClient } from '@/clickhouse';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { PromQLQueryError } from '@/controllers/promql';
 import type { McpContext } from '@/mcp/tools/types';
 import {
@@ -967,7 +967,9 @@ export function clickHouseErrorResult(
       : String(e);
   const hint = errorHint(raw, e, { rawSql });
   const base = hint ? `${raw}\n\nHINT: ${hint}` : raw;
-  const text = `${prefix ? `${prefix}: ` : ''}${base}${suffix ? ` ${suffix}` : ''}`;
+  const text = `${prefix ? `${prefix}: ` : ''}${base}${
+    suffix ? ` ${suffix}` : ''
+  }`;
 
   // Default to a user error — the user wrote the query that failed.
   // Only promote to a server error for known infrastructure error types

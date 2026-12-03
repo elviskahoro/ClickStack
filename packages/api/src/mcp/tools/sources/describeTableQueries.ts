@@ -10,7 +10,7 @@ import type {
 } from '@hyperdx/common-utils/dist/core/metadata';
 import { getDistributedTableArgs } from '@hyperdx/common-utils/dist/core/utils';
 
-import type { ClickhouseClient } from '@/clickhouse';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { MCP_CLICKHOUSE_SETTINGS } from '@/mcp/tools/query/helpers';
 import logger from '@/utils/logger';
 
@@ -159,7 +159,11 @@ export function fetchTablePage(
       FROM system.tables
       WHERE database = ${{ String: database }}
         AND NOT is_temporary
-        ${afterName !== undefined ? chSql`AND name > ${{ String: afterName }}` : ''}
+        ${
+          afterName !== undefined
+            ? chSql`AND name > ${{ String: afterName }}`
+            : ''
+        }
       ORDER BY name ASC
       LIMIT ${{ Int32: limit + 1 }}
     `,
@@ -169,7 +173,9 @@ export function fetchTablePage(
 export async function databaseExists(ctx: TableQueryContext, database: string) {
   const rows = await queryRows<{ name: string }>(
     ctx,
-    chSql`SELECT name FROM system.databases WHERE name = ${{ String: database }}`,
+    chSql`SELECT name FROM system.databases WHERE name = ${{
+      String: database,
+    }}`,
   );
   return rows.length > 0;
 }
@@ -270,7 +276,9 @@ export async function fetchTableDetails(
         SELECT name, type, default_kind, default_expression, comment,
           is_in_sorting_key, is_in_primary_key
         FROM system.columns
-        WHERE database = ${{ String: database }} AND table = ${{ String: table }}
+        WHERE database = ${{ String: database }} AND table = ${{
+          String: table,
+        }}
         ORDER BY position
       `,
     ),
@@ -332,7 +340,9 @@ export function fetchSampleRows(
 ) {
   return queryRows<Record<string, unknown>>(
     ctx,
-    chSql`SELECT * FROM ${tableExpr({ database, table })} LIMIT ${{ Int32: limit }}`,
+    chSql`SELECT * FROM ${tableExpr({ database, table })} LIMIT ${{
+      Int32: limit,
+    }}`,
     {
       max_result_bytes: SAMPLE_MAX_RESULT_BYTES.toString(),
       max_execution_time: SAMPLE_MAX_EXECUTION_SEC,

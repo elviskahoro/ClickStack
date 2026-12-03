@@ -10,7 +10,7 @@ import express from 'express';
 import _ from 'lodash';
 import { z } from 'zod/v3';
 
-import { ClickhouseClient } from '@/clickhouse';
+import { createClickhouseClient } from '@/clickhouse';
 import { getConnectionById } from '@/controllers/connection';
 import { getSource } from '@/controllers/sources';
 import { getTeam } from '@/controllers/team';
@@ -633,11 +633,7 @@ router.post(
                     connection,
                   );
 
-                const clickhouseClient = new ClickhouseClient({
-                  host: connection.host,
-                  username: connection.username,
-                  password: connection.password,
-                });
+                const clickhouseClient = createClickhouseClient(connection);
 
                 const metadata = getMetadata(clickhouseClient);
                 const result = await clickhouseClient.queryChartConfig({

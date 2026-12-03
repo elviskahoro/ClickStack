@@ -19,7 +19,7 @@ import type {
 import { DisplayType, SourceKind } from '@hyperdx/common-utils/dist/types';
 import { trace } from '@opentelemetry/api';
 
-import type { ClickhouseClient } from '@/clickhouse';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import type { McpContext } from '@/mcp/tools/types';
 import {
   getMcpClickhouseClient,

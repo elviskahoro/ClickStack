@@ -1,4 +1,4 @@
-import type { ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse/node';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import type { Metadata } from '@hyperdx/common-utils/dist/core/metadata';
 import type { ChartConfigWithOptDateRange } from '@hyperdx/common-utils/dist/types';
 

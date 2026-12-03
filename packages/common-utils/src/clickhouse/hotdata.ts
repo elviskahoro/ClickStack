@@ -1,11 +1,11 @@
-import type { BaseResultSet, DataFormat } from "@clickhouse/client-common";
+import type { BaseResultSet, DataFormat } from '@clickhouse/client-common';
 
-import { rewriteForHotdata } from "./hotdataRewrites";
+import { rewriteForHotdata } from './hotdataRewrites';
 import {
   BaseClickhouseClient,
   ClickhouseClientOptions,
   QueryInputs,
-} from "./index";
+} from './index';
 
 export type HotdataClientOptions = ClickhouseClientOptions & {
   /** Hotdata API key (sent as a Bearer token). Falls back to `password`. */
@@ -19,7 +19,7 @@ export type HotdataClientOptions = ClickhouseClientOptions & {
   fetchImpl?: typeof fetch;
 };
 
-type HotdataQueryResponse = {
+export type HotdataQueryResponse = {
   columns: string[];
   rows: unknown[][];
   row_count: number;
@@ -29,7 +29,7 @@ type HotdataQueryResponse = {
   query_run_id?: string;
 };
 
-const DEFAULT_API_URL = "https://api.hotdata.dev/v1";
+const DEFAULT_API_URL = 'https://api.hotdata.dev/v1';
 
 const quoteIdent = (v: unknown) => `"${String(v).replace(/"/g, '""')}"`;
 
@@ -53,19 +53,19 @@ export function inlineIdentifierParams(
 /** Map an Arrow/DataFusion type name (information_schema) to a ClickHouse type. */
 export function toClickHouseType(arrow: string): string {
   const t = arrow.trim();
-  if (t.startsWith("Map(")) return "Map(String, String)";
-  if (t.startsWith("List(") || t.startsWith("LargeList("))
-    return "Array(String)";
-  if (t.startsWith("Timestamp")) return "DateTime64(9)";
-  if (t.startsWith("Date")) return "Date";
-  if (t.startsWith("Decimal")) return "Decimal(38, 9)";
-  if (t.startsWith("Utf8") || t === "LargeUtf8") return "String";
-  if (t.startsWith("Int") || t.startsWith("UInt") || t.startsWith("Float"))
+  if (t.startsWith('Map(')) return 'Map(String, String)';
+  if (t.startsWith('List(') || t.startsWith('LargeList('))
+    return 'Array(String)';
+  if (t.startsWith('Timestamp')) return 'DateTime64(9)';
+  if (t.startsWith('Date')) return 'Date';
+  if (t.startsWith('Decimal')) return 'Decimal(38, 9)';
+  if (t.startsWith('Utf8') || t === 'LargeUtf8') return 'String';
+  if (t.startsWith('Int') || t.startsWith('UInt') || t.startsWith('Float'))
     return t
-      .replace(/^UInt(\d+)$/, "UInt$1")
-      .replace(/^Float(\d+)$/, "Float$1");
-  if (t === "Boolean") return "Bool";
-  return "String";
+      .replace(/^UInt(\d+)$/, 'UInt$1')
+      .replace(/^Float(\d+)$/, 'Float$1');
+  if (t === 'Boolean') return 'Bool';
+  return 'String';
 }
 
 export class HotdataQueryError extends Error {
@@ -75,7 +75,7 @@ export class HotdataQueryError extends Error {
     readonly code?: string,
   ) {
     super(message);
-    this.name = "HotdataQueryError";
+    this.name = 'HotdataQueryError';
   }
 }
 
@@ -88,18 +88,18 @@ export class HotdataQueryError extends Error {
  * 'Unknown'. Callers that branch on column type need schema metadata from
  * elsewhere (see the Hotdata metadata work in the backend plan).
  */
-class HotdataResultSet {
+export class HotdataResultSet {
   constructor(
     private readonly res: HotdataQueryResponse,
     private readonly format: string,
   ) {
-    this.query_id = res.query_run_id ?? "";
+    this.query_id = res.query_run_id ?? '';
   }
   readonly query_id: string;
 
   private objects(): Record<string, unknown>[] {
     const { columns, rows } = this.res;
-    return rows.map((r) =>
+    return rows.map(r =>
       Object.fromEntries(columns.map((c, i) => [c, r[i]] as const)),
     );
   }
@@ -107,9 +107,9 @@ class HotdataResultSet {
   async json<T = unknown>(): Promise<T> {
     const { columns, rows } = this.res;
     const f = this.format;
-    if (f === "JSONEachRow") return this.objects() as T;
-    if (f === "JSONCompactEachRow") return rows as T;
-    const meta = columns.map((name) => ({ name, type: "Unknown" }));
+    if (f === 'JSONEachRow') return this.objects() as T;
+    if (f === 'JSONCompactEachRow') return rows as T;
+    const meta = columns.map(name => ({ name, type: 'Unknown' }));
     const base = {
       meta,
       rows: this.res.row_count,
@@ -120,32 +120,32 @@ class HotdataResultSet {
         bytes_read: 0,
       },
     };
-    if (f === "JSONCompact") return { ...base, data: rows } as T;
+    if (f === 'JSONCompact') return { ...base, data: rows } as T;
     return { ...base, data: this.objects() } as T;
   }
 
   async text(): Promise<string> {
     const f = this.format;
-    if (f.startsWith("JSON")) {
-      if (f.endsWith("EachRow")) {
+    if (f.startsWith('JSON')) {
+      if (f.endsWith('EachRow')) {
         return (await this.json<unknown[]>())
-          .map((r) => JSON.stringify(r))
-          .join("\n");
+          .map(r => JSON.stringify(r))
+          .join('\n');
       }
       return JSON.stringify(await this.json());
     }
     // TabSeparated* family
     return this.res.rows
-      .map((r) => r.map((v) => (v == null ? "\\N" : String(v))).join("\t"))
-      .join("\n");
+      .map(r => r.map(v => (v == null ? '\\N' : String(v))).join('\t'))
+      .join('\n');
   }
 
   stream(): ReadableStream {
-    const lines = this.res.rows.map((r) => this.objectsRow(r));
+    const lines = this.res.rows.map(r => this.objectsRow(r));
     return new ReadableStream({
       start(controller) {
         controller.enqueue(
-          lines.map((text) => ({ text, json: () => JSON.parse(text) })),
+          lines.map(text => ({ text, json: () => JSON.parse(text) })),
         );
         controller.close();
       },
@@ -175,10 +175,10 @@ export class HotdataClient extends BaseClickhouseClient {
 
   constructor(options: HotdataClientOptions) {
     super(options);
-    this.apiKey = options.apiKey ?? options.password ?? "";
+    this.apiKey = options.apiKey ?? options.password ?? '';
     this.apiUrl = (options.apiUrl ?? options.host ?? DEFAULT_API_URL).replace(
       /\/$/,
-      "",
+      '',
     );
     this.workspaceId = options.workspaceId;
     this.databaseId = options.databaseId;
@@ -192,12 +192,12 @@ export class HotdataClient extends BaseClickhouseClient {
     signal?: AbortSignal,
   ): Promise<HotdataQueryResponse> {
     const res = await this.fetchImpl(`${this.apiUrl}/query`, {
-      method: "POST",
+      method: 'POST',
       headers: {
         Authorization: `Bearer ${this.apiKey}`,
-        "Content-Type": "application/json",
-        "X-Workspace-Id": this.workspaceId,
-        "X-Database-Id": this.databaseId,
+        'Content-Type': 'application/json',
+        'X-Workspace-Id': this.workspaceId,
+        'X-Database-Id': this.databaseId,
       },
       body: JSON.stringify({ sql }),
       signal,
@@ -232,29 +232,31 @@ export class HotdataClient extends BaseClickhouseClient {
         sql.replace(/`/g, '"'),
       );
     if (describe) {
-      const [, db = "default", table] = describe;
+      const [, db = 'default', table] = describe;
       const r = await this.raw(
-        `SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = ${lit(db)} AND table_name = ${lit(table)} ORDER BY ordinal_position`,
+        `SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = ${lit(
+          db,
+        )} AND table_name = ${lit(table)} ORDER BY ordinal_position`,
         signal,
       );
       return {
         columns: [
-          "name",
-          "type",
-          "default_type",
-          "default_expression",
-          "comment",
-          "codec_expression",
-          "ttl_expression",
+          'name',
+          'type',
+          'default_type',
+          'default_expression',
+          'comment',
+          'codec_expression',
+          'ttl_expression',
         ],
         rows: r.rows.map(([n, t]) => [
           n,
           toClickHouseType(String(t)),
-          "",
-          "",
-          "",
-          "",
-          "",
+          '',
+          '',
+          '',
+          '',
+          '',
         ]),
         row_count: r.rows.length,
       };
@@ -262,7 +264,7 @@ export class HotdataClient extends BaseClickhouseClient {
     const sys = /\bsystem\.(\w+)/i.exec(sql);
     if (!sys) return undefined;
     const name = sys[1].toLowerCase();
-    if (name === "tables") {
+    if (name === 'tables') {
       const db = /database\s*=\s*'([^']*)'/i.exec(sql)?.[1];
       const tbl = /\bname\s*=\s*'([^']*)'/i.exec(sql)?.[1];
       const where = [
@@ -270,33 +272,35 @@ export class HotdataClient extends BaseClickhouseClient {
         tbl && `table_name = ${lit(tbl)}`,
       ]
         .filter(Boolean)
-        .join(" AND ");
+        .join(' AND ');
       const r = await this.raw(
-        `SELECT table_schema, table_name FROM information_schema.tables${where ? ` WHERE ${where}` : ""}`,
+        `SELECT table_schema, table_name FROM information_schema.tables${
+          where ? ` WHERE ${where}` : ''
+        }`,
         signal,
       );
       return {
         columns: [
-          "database",
-          "name",
-          "engine",
-          "engine_full",
-          "create_table_query",
-          "sorting_key",
-          "primary_key",
-          "partition_key",
-          "total_rows",
-          "total_bytes",
+          'database',
+          'name',
+          'engine',
+          'engine_full',
+          'create_table_query',
+          'sorting_key',
+          'primary_key',
+          'partition_key',
+          'total_rows',
+          'total_bytes',
         ],
         rows: r.rows.map(([d, n]) => [
           d,
           n,
-          "Hotdata",
-          "Hotdata",
-          "",
-          "",
-          "",
-          "",
+          'Hotdata',
+          'Hotdata',
+          '',
+          '',
+          '',
+          '',
           0,
           0,
         ]),
@@ -306,43 +310,41 @@ export class HotdataClient extends BaseClickhouseClient {
     return { columns: [], rows: [], row_count: 0 };
   }
 
-  protected async __query<Format extends DataFormat>({
+  /**
+   * Runs a query and returns Hotdata's raw response. The API proxy uses this so
+   * the browser never sees the API key.
+   */
+  async queryRaw({
     query,
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- default generic value
-    format = "JSON" as Format,
     query_params = {},
     abort_signal,
-  }: QueryInputs<Format>): Promise<BaseResultSet<ReadableStream, Format>> {
+  }: {
+    query: string;
+    query_params?: Record<string, any>;
+    abort_signal?: AbortSignal;
+  }): Promise<HotdataQueryResponse> {
     this.logQuery(query, query_params);
     const emulated = await this.emulateSystemQuery(
       query,
       query_params,
       abort_signal,
     );
-    if (emulated) {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- shim implements the used subset
-      return new HotdataResultSet(emulated, format) as unknown as BaseResultSet<
-        ReadableStream,
-        Format
-      >;
-    }
+    if (emulated) return emulated;
     const inlined = inlineIdentifierParams(query, query_params);
-    query = rewriteForHotdata(inlined.sql);
-    query_params = inlined.params;
     // ClickHouse trailing `FORMAT X` / SETTINGS are accepted and ignored by the
-    // transpiler, so the SQL goes through unchanged.
+    // transpiler, so the SQL goes through otherwise unchanged.
     const res = await this.fetchImpl(`${this.apiUrl}/query`, {
-      method: "POST",
+      method: 'POST',
       headers: {
         Authorization: `Bearer ${this.apiKey}`,
-        "Content-Type": "application/json",
-        "X-Workspace-Id": this.workspaceId,
-        "X-Database-Id": this.databaseId,
+        'Content-Type': 'application/json',
+        'X-Workspace-Id': this.workspaceId,
+        'X-Database-Id': this.databaseId,
       },
       body: JSON.stringify({
-        sql: query,
-        dialect: "clickhouse",
-        params: query_params,
+        sql: rewriteForHotdata(inlined.sql),
+        dialect: 'clickhouse',
+        params: inlined.params,
       }),
       signal: abort_signal,
     });
@@ -354,10 +356,21 @@ export class HotdataClient extends BaseClickhouseClient {
         body?.error?.code,
       );
     }
+    return body as HotdataQueryResponse;
+  }
+
+  protected async __query<Format extends DataFormat>({
+    query,
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- default generic value
+    format = 'JSON' as Format,
+    query_params = {},
+    abort_signal,
+  }: QueryInputs<Format>): Promise<BaseResultSet<ReadableStream, Format>> {
+    const body = await this.queryRaw({ query, query_params, abort_signal });
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- shim implements the used subset
-    return new HotdataResultSet(
-      body as HotdataQueryResponse,
-      format,
-    ) as unknown as BaseResultSet<ReadableStream, Format>;
+    return new HotdataResultSet(body, format) as unknown as BaseResultSet<
+      ReadableStream,
+      Format
+    >;
   }
 }

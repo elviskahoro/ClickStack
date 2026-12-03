@@ -14,9 +14,10 @@ import {
 } from '@hyperdx/common-utils/dist/clickhouse';
 import { ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse/browser';
 import { useQuery, UseQueryOptions } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { IS_LOCAL_MODE } from '@/config';
-import { getLocalConnections } from '@/connection';
+import { getLocalConnections, useConnections } from '@/connection';
 import {
   useMetadataQueryAttribution,
   useQueryAttribution,
@@ -34,7 +35,11 @@ const PROXY_CLICKHOUSE_HOST = '/api/clickhouse-proxy';
  * `hdx-unknown-*` id. Making it required means the compiler asks instead.
  */
 export const getClickhouseClient = (
-  options: ClickhouseClientOptions & { attribution: QueryAttribution },
+  options: ClickhouseClientOptions & {
+    attribution: QueryAttribution;
+    /** Connections that run on Hotdata; their queries use the hotdata-proxy. */
+    hotdataConnectionIds?: ReadonlySet<string>;
+  },
 ): ClickhouseClient => {
   if (IS_LOCAL_MODE) {
     const localConnections = getLocalConnections();
@@ -73,7 +78,21 @@ export const useClickhouseClient = (
     options.attribution,
   );
 
-  return getClickhouseClient({ ...options, queryTimeout, attribution });
+  const { data: connections } = useConnections();
+  const hotdataConnectionIds = useMemo(
+    () =>
+      new Set(
+        (connections ?? []).filter(c => c.backend === 'hotdata').map(c => c.id),
+      ),
+    [connections],
+  );
+
+  return getClickhouseClient({
+    ...options,
+    queryTimeout,
+    attribution,
+    hotdataConnectionIds,
+  });
 };
 
 export function useDatabasesDirect(

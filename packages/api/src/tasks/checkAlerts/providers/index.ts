@@ -1,4 +1,4 @@
-import { ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse/node';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { AlertChartConfig, Tile } from '@hyperdx/common-utils/dist/types';
 import _ from 'lodash';
 

@@ -11,7 +11,8 @@ import ms from 'ms';
 import { serializeError } from 'serialize-error';
 import { URLSearchParams } from 'url';
 
-import { ClickhouseClient } from '@/clickhouse';
+import type { BaseClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
+import { createClickhouseClient } from '@/clickhouse';
 import * as config from '@/config';
 import { ALERT_HISTORY_QUERY_CONCURRENCY } from '@/controllers/alertHistory';
 import { LOCAL_APP_TEAM } from '@/controllers/team';
@@ -805,9 +806,10 @@ export default class DefaultAlertProvider implements AlertProvider {
   }
 
   async getClickHouseClient(
-    { host, username, password, id }: IConnection,
+    connection: IConnection,
     requestTimeout?: number,
-  ): Promise<ClickhouseClient> {
+  ): Promise<BaseClickhouseClient> {
+    const { password, id } = connection;
     if (!password && password !== '') {
       logger.info({
         message: `connection password not found`,
@@ -816,10 +818,7 @@ export default class DefaultAlertProvider implements AlertProvider {
       });
     }
 
-    return new ClickhouseClient({
-      host,
-      username,
-      password,
+    return createClickhouseClient(connection, {
       application: `hyperdx-alerts ${config.CODE_VERSION}`,
       requestTimeout: requestTimeout ?? 30_000,
       // Fallback for anything outside a per-alert scope.

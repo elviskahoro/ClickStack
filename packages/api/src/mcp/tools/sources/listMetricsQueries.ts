@@ -7,7 +7,7 @@ import {
 import type { getMetadata } from '@hyperdx/common-utils/dist/core/metadata';
 import SqlString from 'sqlstring';
 
-import type { ClickhouseClient } from '@/clickhouse';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import logger from '@/utils/logger';
 
 import type { MetricEntry } from './listMetricsPage';
@@ -75,8 +75,12 @@ export async function fetchMetricNames({
   signal: AbortSignal;
 }): Promise<string[]> {
   const whereParts = [
-    chSql`TimeUnix >= fromUnixTimestamp64Milli(${{ Int64: startDate.getTime() }})`,
-    chSql`TimeUnix <= fromUnixTimestamp64Milli(${{ Int64: endDate.getTime() }})`,
+    chSql`TimeUnix >= fromUnixTimestamp64Milli(${{
+      Int64: startDate.getTime(),
+    }})`,
+    chSql`TimeUnix <= fromUnixTimestamp64Milli(${{
+      Int64: endDate.getTime(),
+    }})`,
     ...(afterName !== undefined
       ? [chSql`MetricName > ${{ String: afterName }}`]
       : []),
@@ -158,7 +162,9 @@ async function fetchMetricUnitsAndDescriptions({
       // can reject.
       UNSAFE_RAW_SQL: names.map(name => SqlString.escape(name)).join(','),
     }})
-      AND TimeUnix >= fromUnixTimestamp64Milli(${{ Int64: startDate.getTime() }})
+      AND TimeUnix >= fromUnixTimestamp64Milli(${{
+        Int64: startDate.getTime(),
+      }})
       AND TimeUnix <= fromUnixTimestamp64Milli(${{ Int64: endDate.getTime() }})
     LIMIT 1 BY MetricName
     LIMIT ${{ Int32: names.length }}

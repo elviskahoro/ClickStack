@@ -10,7 +10,7 @@ import {
 } from '@hyperdx/common-utils/dist/types';
 import { z } from 'zod/v3';
 
-import type { ClickhouseClient } from '@/clickhouse';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import {
   clickHouseErrorResult,
@@ -489,7 +489,9 @@ export function registerTraceWaterfall({
         );
         if (!candidate || candidate[1] == null) {
           return mcpUserError(
-            `Picker returned a row but no TraceId column was found. Row keys: ${Object.keys(firstRow).join(', ')}`,
+            `Picker returned a row but no TraceId column was found. Row keys: ${Object.keys(
+              firstRow,
+            ).join(', ')}`,
           );
         }
         pickedTraceId = String(candidate[1]);
@@ -757,7 +759,9 @@ export function registerTraceWaterfall({
                 ? allLogs.slice(0, input.maxLogs)
                 : allLogs;
             } catch (e) {
-              logsNote = `Failed to fetch correlated logs: ${e instanceof Error ? e.message : String(e)}`;
+              logsNote = `Failed to fetch correlated logs: ${
+                e instanceof Error ? e.message : String(e)
+              }`;
             }
           }
         }

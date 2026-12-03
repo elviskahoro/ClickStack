@@ -1,4 +1,8 @@
-import { HotdataClient, HotdataQueryError } from '../hotdata';
+import {
+  HotdataClient,
+  HotdataQueryError,
+  inferClickHouseType as t,
+} from '../hotdata';
 
 const ok = (body: object) =>
   jest
@@ -63,5 +67,20 @@ describe('HotdataClient', () => {
     await expect(mk(f).query({ query: 'q' })).rejects.toMatchObject({
       cause: expect.any(HotdataQueryError),
     });
+  });
+});
+
+describe('inferClickHouseType', () => {
+  it('infers the types ClickStack branches on', () => {
+    expect(t([null, 1, 2])).toBe('Int64');
+    expect(t([1, 2.5])).toBe('Float64');
+    expect(t(['2026-12-03T10:00:00'])).toBe('DateTime64(9)');
+    expect(t(['2026-12-03 10:00:00.123'])).toBe('DateTime64(9)');
+    expect(t(['2026-12-03'])).toBe('Date');
+    expect(t(['api'])).toBe('String');
+    expect(t([true])).toBe('Bool');
+    expect(t([{ a: 'b' }])).toBe('Map(String, String)');
+    expect(t([['a']])).toBe('Array(String)');
+    expect(t([null])).toBe('Nullable(String)');
   });
 });

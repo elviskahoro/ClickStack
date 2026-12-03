@@ -9,6 +9,7 @@ import {
   Button,
   Flex,
   Group,
+  SegmentedControl,
   Stack,
   Switch,
   Text,
@@ -44,12 +45,11 @@ enum TestConnectionState {
   Invalid = 'invalid',
 }
 
-function useTestConnection({
-  getValues,
-}: {
-  getValues: (name: string) => string;
-}) {
+const HOTDATA_DEFAULT_API_URL = 'https://api.hotdata.dev/v1';
+
+function useTestConnection({ getValues }: { getValues: (name: any) => any }) {
   const testConnection = api.useTestConnection();
+  const testHotdataConnection = api.useTestHotdataConnection();
   const [testConnectionState, setTestConnectionState] =
     useState<TestConnectionState | null>(null);
 
@@ -65,7 +65,34 @@ function useTestConnection({
 
     setTestConnectionState(TestConnectionState.Loading);
 
-    if (IS_LOCAL_MODE) {
+    if (getValues('backend') === 'hotdata') {
+      try {
+        const result = await testHotdataConnection.mutateAsync({
+          host,
+          password,
+          hotdataWorkspaceId: getValues('hotdataWorkspaceId') ?? '',
+          hotdataDatabaseId: getValues('hotdataDatabaseId') ?? '',
+        });
+        if (result.success) {
+          setTestConnectionState(TestConnectionState.Valid);
+        } else {
+          setTestConnectionState(TestConnectionState.Invalid);
+          notifications.show({
+            color: 'red',
+            message: result.error || 'Connection test failed',
+            autoClose: 5000,
+          });
+        }
+      } catch (error: any) {
+        const body = await error.response?.json();
+        setTestConnectionState(TestConnectionState.Invalid);
+        notifications.show({
+          color: 'red',
+          message: body?.error ?? 'Failed to test connection',
+          autoClose: 5000,
+        });
+      }
+    } else if (IS_LOCAL_MODE) {
       try {
         const result = await testLocalConnection({ host, username, password });
         if (result) {
@@ -118,7 +145,7 @@ function useTestConnection({
     setTimeout(() => {
       setTestConnectionState(null);
     }, 2000);
-  }, [getValues, testConnection, testConnectionState]);
+  }, [getValues, testConnection, testHotdataConnection, testConnectionState]);
 
   return {
     testConnectionState,
@@ -141,20 +168,31 @@ export function ConnectionForm({
   showCancelButton?: boolean;
   showDeleteButton?: boolean;
 }) {
-  const { control, handleSubmit, resetField, getValues, formState, trigger } =
-    useForm<Connection>({
-      defaultValues: {
-        id: connection.id,
-        name: connection.name,
-        host: connection.host ?? '',
-        username: connection.username,
-        password: connection.password,
-        hyperdxSettingPrefix: connection.hyperdxSettingPrefix,
-        isPrometheusEndpoint: connection.isPrometheusEndpoint,
-      },
-    });
+  const {
+    control,
+    handleSubmit,
+    resetField,
+    getValues,
+    setValue,
+    formState,
+    trigger,
+  } = useForm<Connection>({
+    defaultValues: {
+      id: connection.id,
+      name: connection.name,
+      host: connection.host ?? '',
+      username: connection.username,
+      password: connection.password,
+      hyperdxSettingPrefix: connection.hyperdxSettingPrefix,
+      isPrometheusEndpoint: connection.isPrometheusEndpoint,
+      backend: connection.backend ?? 'clickhouse',
+      hotdataWorkspaceId: connection.hotdataWorkspaceId ?? '',
+      hotdataDatabaseId: connection.hotdataDatabaseId ?? '',
+    },
+  });
 
   const watchedHost = useWatch({ control, name: 'host' });
+  const isHotdata = useWatch({ control, name: 'backend' }) === 'hotdata';
   const isPrometheusEndpoint = useWatch({
     control,
     name: 'isPrometheusEndpoint',
@@ -166,18 +204,29 @@ export function ConnectionForm({
 
   const onSubmit = (data: Connection) => {
     const stripped = data.host ? stripTrailingSlash(data.host) : '';
-    const normalizedData: Connection = data.isPrometheusEndpoint
+    const normalizedData: Connection = isHotdata
       ? {
           ...data,
           host: stripped,
           username: '',
           hyperdxSettingPrefix: null,
+          isPrometheusEndpoint: false,
         }
-      : {
-          ...data,
-          host: stripped,
-          hyperdxSettingPrefix: data.hyperdxSettingPrefix || null,
-        };
+      : data.isPrometheusEndpoint
+        ? {
+            ...data,
+            host: stripped,
+            username: '',
+            hyperdxSettingPrefix: null,
+          }
+        : {
+            ...data,
+            host: stripped,
+            hyperdxSettingPrefix: data.hyperdxSettingPrefix || null,
+            backend: undefined,
+            hotdataWorkspaceId: undefined,
+            hotdataDatabaseId: undefined,
+          };
 
     if (isNew) {
       const connection = omit(normalizedData, ['id']);
@@ -257,6 +306,44 @@ export function ConnectionForm({
       }}
     >
       <Stack gap="md">
+        {!IS_LOCAL_MODE && (
+          <Box>
+            <Text size="xs" mb="xs">
+              Backend
+            </Text>
+            <Controller
+              control={control}
+              name="backend"
+              render={({ field: { value, onChange } }) => (
+                <SegmentedControl
+                  data-testid="connection-backend-select"
+                  value={value ?? 'clickhouse'}
+                  // The stored password belongs to one service; switching an
+                  // existing connection would send it to the other.
+                  disabled={!isNew}
+                  onChange={next => {
+                    onChange(next);
+                    // Keep a host the user typed; otherwise swap the
+                    // per-backend default in.
+                    const host = getValues('host');
+                    if (next === 'hotdata') {
+                      if (!host || host === connection.host) {
+                        setValue('host', HOTDATA_DEFAULT_API_URL);
+                      }
+                      setValue('isPrometheusEndpoint', false);
+                    } else if (host === HOTDATA_DEFAULT_API_URL) {
+                      setValue('host', connection.host ?? '');
+                    }
+                  }}
+                  data={[
+                    { label: 'ClickHouse', value: 'clickhouse' },
+                    { label: 'Hotdata', value: 'hotdata' },
+                  ]}
+                />
+              )}
+            />
+          </Box>
+        )}
         <Box>
           <Text size="xs" mb="xs">
             Connection Name
@@ -271,12 +358,14 @@ export function ConnectionForm({
         </Box>
         <Box>
           <Group gap="xs" mb="xs">
-            <Text size="xs">Host</Text>
+            <Text size="xs">{isHotdata ? 'API URL' : 'Host'}</Text>
             <Tooltip
               label={
-                isPrometheusEndpoint
-                  ? 'Prometheus-compatible API endpoint. PromQL queries are proxied to this URL.'
-                  : 'ClickHouse HTTP endpoint URL.'
+                isHotdata
+                  ? 'Hotdata API URL, normally https://api.hotdata.dev/v1.'
+                  : isPrometheusEndpoint
+                    ? 'Prometheus-compatible API endpoint. PromQL queries are proxied to this URL.'
+                    : 'ClickHouse HTTP endpoint URL.'
               }
               color="dark"
               c="white"
@@ -291,18 +380,20 @@ export function ConnectionForm({
             name="host"
             control={control}
             placeholder={
-              isPrometheusEndpoint
-                ? 'http://thanos-querier:10902'
-                : IS_CLICKHOUSE_BUILD
-                  ? window.location.origin
-                  : 'http://localhost:8123'
+              isHotdata
+                ? HOTDATA_DEFAULT_API_URL
+                : isPrometheusEndpoint
+                  ? 'http://thanos-querier:10902'
+                  : IS_CLICKHOUSE_BUILD
+                    ? window.location.origin
+                    : 'http://localhost:8123'
             }
             rules={{
               validate: value => {
                 if (typeof value !== 'string' || !value) {
                   return 'Host is required';
                 }
-                if (isPrometheusEndpoint) {
+                if (isPrometheusEndpoint || isHotdata) {
                   try {
                     new URL(value);
                     return true;
@@ -315,22 +406,52 @@ export function ConnectionForm({
             }}
           />
         </Box>
-        {!isPrometheusEndpoint && (
+        {isHotdata && (
           <>
             <Box>
               <Text size="xs" mb="xs">
-                Username
+                Workspace ID
               </Text>
               <InputControlled
-                data-testid="connection-username-input"
-                name="username"
+                data-testid="connection-hotdata-workspace-input"
+                name="hotdataWorkspaceId"
                 control={control}
-                placeholder="Username (default: default)"
+                placeholder="workxxxxxxxx"
+                rules={{ required: 'Workspace ID is required' }}
               />
             </Box>
             <Box>
               <Text size="xs" mb="xs">
-                Password
+                Database ID
+              </Text>
+              <InputControlled
+                data-testid="connection-hotdata-database-input"
+                name="hotdataDatabaseId"
+                control={control}
+                placeholder="dbidxxxxxxxx"
+                rules={{ required: 'Database ID is required' }}
+              />
+            </Box>
+          </>
+        )}
+        {!isPrometheusEndpoint && (
+          <>
+            {!isHotdata && (
+              <Box>
+                <Text size="xs" mb="xs">
+                  Username
+                </Text>
+                <InputControlled
+                  data-testid="connection-username-input"
+                  name="username"
+                  control={control}
+                  placeholder="Username (default: default)"
+                />
+              </Box>
+            )}
+            <Box>
+              <Text size="xs" mb="xs">
+                {isHotdata ? 'API Key' : 'Password'}
               </Text>
               {!showPasswordInput && (
                 <Button
@@ -350,7 +471,16 @@ export function ConnectionForm({
                     style={{ flexGrow: 1 }}
                     name="password"
                     control={control}
-                    placeholder="Password (default: blank)"
+                    placeholder={
+                      isHotdata
+                        ? 'Hotdata API key'
+                        : 'Password (default: blank)'
+                    }
+                    rules={
+                      isHotdata && isNew
+                        ? { required: 'API key is required' }
+                        : undefined
+                    }
                   />
                   {!isNew && !isHostChanged && (
                     <Button
@@ -374,7 +504,7 @@ export function ConnectionForm({
             </Box>
           </>
         )}
-        <Box>
+        <Box style={{ display: isHotdata ? 'none' : 'block' }}>
           {!showAdvancedSettings && (
             <Anchor
               underline="always"
@@ -403,7 +533,7 @@ export function ConnectionForm({
           }}
         >
           <Stack gap="md">
-            {IS_PROMQL_ENABLED && (
+            {IS_PROMQL_ENABLED && !isHotdata && (
               <Box>
                 <Controller
                   control={control}
@@ -438,7 +568,7 @@ export function ConnectionForm({
                 />
               </Box>
             )}
-            {!isPrometheusEndpoint && (
+            {!isPrometheusEndpoint && !isHotdata && (
               <Box>
                 <Group gap="xs" mb="xs">
                   <Text size="xs">Query Log Setting Prefix</Text>
@@ -468,7 +598,9 @@ export function ConnectionForm({
               isPrometheusEndpoint
                 ? 'Test Connection only verifies ClickHouse hosts; Prometheus-compatible endpoints have no equivalent probe.'
                 : !watchedHost
-                  ? 'Enter a ClickHouse host to test the connection.'
+                  ? isHotdata
+                    ? 'Enter the Hotdata API URL to test the connection.'
+                    : 'Enter a ClickHouse host to test the connection.'
                   : '🔒 Password re-entry required for security'
             }
             position="right"

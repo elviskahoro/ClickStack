@@ -4,3 +4,4 @@
 // keeps TypeScript happy regardless of whether the API package has been
 // built.
 declare module '@hyperdx/api/build/serverless';
+declare module '@hyperdx/api/build/serverlessTask';

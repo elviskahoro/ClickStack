@@ -1,0 +1,4 @@
+# Python dependencies of the Vercel function in api/otlp.py (the OTLP receiver).
+hotdata>=0.1
+pyarrow>=18
+opentelemetry-proto>=1.27

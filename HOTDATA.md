@@ -57,6 +57,39 @@ production image's entrypoint starts it automatically when
 `MONGO_TTL_INDEXES=false`. Set the flag on a fresh server: Mongoose never drops
 indexes, so a database that already has the TTL indexes keeps expiring documents
 itself. With the interval session cleanup, the sessions collection is scanned
-every 10 minutes (it has no `expires` index); sessions stay small. Everything else in the API's integration
-suite ran unmodified against DumboDB (see the PR for the exact runs). DumboDB is
-pre-1.0 and not yet production-ready by its own README.
+every 10 minutes (it has no `expires` index); sessions stay small. Everything
+else in the API's integration suite ran unmodified against DumboDB (see the PR
+for the exact runs). DumboDB is pre-1.0 and not yet production-ready by its own
+README.
+
+## Deploying on Vercel (serverless)
+
+One Vercel project serves everything; there is no always-on process.
+
+| Piece                                 | Where it runs                                                                                                                                                       |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Next.js app + Express API             | one Next.js function (`HDX_PREVIEW_INLINE_API=true`, see `agent_docs/development.md`; the flag works in any environment)                                            |
+| OTLP receiver                         | Vercel Python Function `api/otlp.py`; `vercel.json` rewrites `/v1/{logs,traces,metrics}` to it, so point a collector's `otlphttp` exporter at the deployment origin |
+| Alerts and retention                  | `pages/api/cron/[task].ts` runs one task per request: `check-alerts`, `mongo-retention`                                                                             |
+| Telemetry data                        | Hotdata (hosted)                                                                                                                                                    |
+| Metadata (users, sources, dashboards) | any MongoDB-compatible server by `MONGO_URI`, e.g. hosted DumboDB with `MONGO_TTL_INDEXES=false`                                                                    |
+
+Project env vars: `HDX_PREVIEW_INLINE_API=true`, `MONGO_URI`,
+`MONGO_TTL_INDEXES` (for DumboDB), `EXPRESS_SESSION_SECRET`,
+`DISABLED_AUTH_METHODS=google,saml`, `CRON_SECRET` (Vercel sends it as a Bearer
+token to cron routes), `INGEST_TOKEN` (collectors send
+`Authorization: Bearer <token>`), and for the receiver `HOTDATA_API_KEY`,
+`HOTDATA_WORKSPACE`, `HOTDATA_DATABASE` (optionally `HOTDATA_SCHEMA`).
+
+Notes:
+
+- **Schedules.** Vercel Hobby only allows daily crons, so `vercel.json` ships
+  only the daily `mongo-retention` cron. Alerts need a per-minute trigger: on
+  Pro add `{"path": "/api/cron/check-alerts", "schedule": "* * * * *"}` to
+  `crons`, or call that path every minute from any scheduler with
+  `Authorization: Bearer $CRON_SECRET`.
+- **Receiver limits.** No process to batch in, so each request is loaded to
+  Hotdata before it returns; send large batches (a request body is limited to
+  about 4.5 MB). Each load is a full Hotdata publish.
+- **Not available serverlessly:** the OpAMP server and the Go collector (not
+  needed with this receiver), and PromQL.

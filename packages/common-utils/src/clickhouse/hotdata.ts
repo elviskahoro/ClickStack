@@ -1,0 +1,363 @@
+import type { BaseResultSet, DataFormat } from "@clickhouse/client-common";
+
+import { rewriteForHotdata } from "./hotdataRewrites";
+import {
+  BaseClickhouseClient,
+  ClickhouseClientOptions,
+  QueryInputs,
+} from "./index";
+
+export type HotdataClientOptions = ClickhouseClientOptions & {
+  /** Hotdata API key (sent as a Bearer token). Falls back to `password`. */
+  apiKey?: string;
+  /** API base URL. Defaults to `host`, then https://api.hotdata.dev/v1 */
+  apiUrl?: string;
+  workspaceId: string;
+  /** Instant database id queries run inside (X-Database-Id). */
+  databaseId: string;
+  /** Injectable for tests. */
+  fetchImpl?: typeof fetch;
+};
+
+type HotdataQueryResponse = {
+  columns: string[];
+  rows: unknown[][];
+  row_count: number;
+  total_row_count?: number;
+  truncated?: boolean;
+  execution_time_ms?: number;
+  query_run_id?: string;
+};
+
+const DEFAULT_API_URL = "https://api.hotdata.dev/v1";
+
+const quoteIdent = (v: unknown) => `"${String(v).replace(/"/g, '""')}"`;
+
+/**
+ * Hotdata's transpiler does not bind `{x:Identifier}` params, so inline them
+ * (quoted, so mixed-case names survive). Other param types are bound server-side.
+ */
+export function inlineIdentifierParams(
+  sql: string,
+  params: Record<string, any>,
+): { sql: string; params: Record<string, any> } {
+  const rest = { ...params };
+  const out = sql.replace(/\{(\w+):Identifier\}/g, (_m, k) => {
+    const v = rest[k];
+    delete rest[k];
+    return quoteIdent(v);
+  });
+  return { sql: out, params: rest };
+}
+
+/** Map an Arrow/DataFusion type name (information_schema) to a ClickHouse type. */
+export function toClickHouseType(arrow: string): string {
+  const t = arrow.trim();
+  if (t.startsWith("Map(")) return "Map(String, String)";
+  if (t.startsWith("List(") || t.startsWith("LargeList("))
+    return "Array(String)";
+  if (t.startsWith("Timestamp")) return "DateTime64(9)";
+  if (t.startsWith("Date")) return "Date";
+  if (t.startsWith("Decimal")) return "Decimal(38, 9)";
+  if (t.startsWith("Utf8") || t === "LargeUtf8") return "String";
+  if (t.startsWith("Int") || t.startsWith("UInt") || t.startsWith("Float"))
+    return t
+      .replace(/^UInt(\d+)$/, "UInt$1")
+      .replace(/^Float(\d+)$/, "Float$1");
+  if (t === "Boolean") return "Bool";
+  return "String";
+}
+
+export class HotdataQueryError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+  ) {
+    super(message);
+    this.name = "HotdataQueryError";
+  }
+}
+
+/**
+ * Result set shim over a Hotdata query response. Implements the subset of
+ * @clickhouse/client's BaseResultSet that ClickStack uses: json(), text(),
+ * stream(), close() and query_id.
+ *
+ * Hotdata returns column names but no ClickHouse types, so `meta[].type` is
+ * 'Unknown'. Callers that branch on column type need schema metadata from
+ * elsewhere (see the Hotdata metadata work in the backend plan).
+ */
+class HotdataResultSet {
+  constructor(
+    private readonly res: HotdataQueryResponse,
+    private readonly format: string,
+  ) {
+    this.query_id = res.query_run_id ?? "";
+  }
+  readonly query_id: string;
+
+  private objects(): Record<string, unknown>[] {
+    const { columns, rows } = this.res;
+    return rows.map((r) =>
+      Object.fromEntries(columns.map((c, i) => [c, r[i]] as const)),
+    );
+  }
+
+  async json<T = unknown>(): Promise<T> {
+    const { columns, rows } = this.res;
+    const f = this.format;
+    if (f === "JSONEachRow") return this.objects() as T;
+    if (f === "JSONCompactEachRow") return rows as T;
+    const meta = columns.map((name) => ({ name, type: "Unknown" }));
+    const base = {
+      meta,
+      rows: this.res.row_count,
+      rows_before_limit_at_least: this.res.total_row_count,
+      statistics: {
+        elapsed: (this.res.execution_time_ms ?? 0) / 1000,
+        rows_read: this.res.total_row_count ?? this.res.row_count,
+        bytes_read: 0,
+      },
+    };
+    if (f === "JSONCompact") return { ...base, data: rows } as T;
+    return { ...base, data: this.objects() } as T;
+  }
+
+  async text(): Promise<string> {
+    const f = this.format;
+    if (f.startsWith("JSON")) {
+      if (f.endsWith("EachRow")) {
+        return (await this.json<unknown[]>())
+          .map((r) => JSON.stringify(r))
+          .join("\n");
+      }
+      return JSON.stringify(await this.json());
+    }
+    // TabSeparated* family
+    return this.res.rows
+      .map((r) => r.map((v) => (v == null ? "\\N" : String(v))).join("\t"))
+      .join("\n");
+  }
+
+  stream(): ReadableStream {
+    const lines = this.res.rows.map((r) => this.objectsRow(r));
+    return new ReadableStream({
+      start(controller) {
+        controller.enqueue(
+          lines.map((text) => ({ text, json: () => JSON.parse(text) })),
+        );
+        controller.close();
+      },
+    });
+  }
+
+  private objectsRow(r: unknown[]) {
+    return JSON.stringify(
+      Object.fromEntries(this.res.columns.map((c, i) => [c, r[i]] as const)),
+    );
+  }
+
+  close() {}
+}
+
+/**
+ * Runs ClickStack's ClickHouse SQL on Hotdata using the server-side
+ * `dialect: "clickhouse"` transpiler. `{name:Type}` placeholders are bound
+ * server-side via the `params` field, so SQL is sent unmodified.
+ */
+export class HotdataClient extends BaseClickhouseClient {
+  private readonly apiKey: string;
+  private readonly apiUrl: string;
+  private readonly workspaceId: string;
+  private readonly databaseId: string;
+  private readonly fetchImpl: typeof fetch;
+
+  constructor(options: HotdataClientOptions) {
+    super(options);
+    this.apiKey = options.apiKey ?? options.password ?? "";
+    this.apiUrl = (options.apiUrl ?? options.host ?? DEFAULT_API_URL).replace(
+      /\/$/,
+      "",
+    );
+    this.workspaceId = options.workspaceId;
+    this.databaseId = options.databaseId;
+    this.fetchImpl = options.fetchImpl ?? fetch;
+  }
+
+  async close(): Promise<void> {}
+
+  private async raw(
+    sql: string,
+    signal?: AbortSignal,
+  ): Promise<HotdataQueryResponse> {
+    const res = await this.fetchImpl(`${this.apiUrl}/query`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        "Content-Type": "application/json",
+        "X-Workspace-Id": this.workspaceId,
+        "X-Database-Id": this.databaseId,
+      },
+      body: JSON.stringify({ sql }),
+      signal,
+    });
+    const body: any = await res.json().catch(() => ({}));
+    if (!res.ok || body.error) {
+      throw new HotdataQueryError(
+        body?.error?.message ?? `HTTP ${res.status}`,
+        res.status,
+        body?.error?.code,
+      );
+    }
+    return body;
+  }
+
+  /**
+   * ClickStack's Metadata class introspects through ClickHouse system tables
+   * and DESCRIBE. Hotdata has none of those, so DESCRIBE and system.tables are
+   * answered from information_schema and the tuning/storage system tables
+   * (settings, parts, indices, engines) return empty results so callers fall
+   * back to defaults. Returns undefined for ordinary queries.
+   */
+  private async emulateSystemQuery(
+    query: string,
+    params: Record<string, any>,
+    signal?: AbortSignal,
+  ): Promise<HotdataQueryResponse | undefined> {
+    const { sql } = inlineIdentifierParams(query, params);
+    const lit = (v: string) => `'${v.replace(/'/g, "''")}'`;
+    const describe =
+      /^\s*DESCRIBE\s+(?:TABLE\s+)?(?:"?([\w.-]+)"?\.)?"?([\w.-]+)"?\s*$/i.exec(
+        sql.replace(/`/g, '"'),
+      );
+    if (describe) {
+      const [, db = "default", table] = describe;
+      const r = await this.raw(
+        `SELECT column_name, data_type FROM information_schema.columns WHERE table_schema = ${lit(db)} AND table_name = ${lit(table)} ORDER BY ordinal_position`,
+        signal,
+      );
+      return {
+        columns: [
+          "name",
+          "type",
+          "default_type",
+          "default_expression",
+          "comment",
+          "codec_expression",
+          "ttl_expression",
+        ],
+        rows: r.rows.map(([n, t]) => [
+          n,
+          toClickHouseType(String(t)),
+          "",
+          "",
+          "",
+          "",
+          "",
+        ]),
+        row_count: r.rows.length,
+      };
+    }
+    const sys = /\bsystem\.(\w+)/i.exec(sql);
+    if (!sys) return undefined;
+    const name = sys[1].toLowerCase();
+    if (name === "tables") {
+      const db = /database\s*=\s*'([^']*)'/i.exec(sql)?.[1];
+      const tbl = /\bname\s*=\s*'([^']*)'/i.exec(sql)?.[1];
+      const where = [
+        db && `table_schema = ${lit(db)}`,
+        tbl && `table_name = ${lit(tbl)}`,
+      ]
+        .filter(Boolean)
+        .join(" AND ");
+      const r = await this.raw(
+        `SELECT table_schema, table_name FROM information_schema.tables${where ? ` WHERE ${where}` : ""}`,
+        signal,
+      );
+      return {
+        columns: [
+          "database",
+          "name",
+          "engine",
+          "engine_full",
+          "create_table_query",
+          "sorting_key",
+          "primary_key",
+          "partition_key",
+          "total_rows",
+          "total_bytes",
+        ],
+        rows: r.rows.map(([d, n]) => [
+          d,
+          n,
+          "Hotdata",
+          "Hotdata",
+          "",
+          "",
+          "",
+          "",
+          0,
+          0,
+        ]),
+        row_count: r.rows.length,
+      };
+    }
+    return { columns: [], rows: [], row_count: 0 };
+  }
+
+  protected async __query<Format extends DataFormat>({
+    query,
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- default generic value
+    format = "JSON" as Format,
+    query_params = {},
+    abort_signal,
+  }: QueryInputs<Format>): Promise<BaseResultSet<ReadableStream, Format>> {
+    this.logQuery(query, query_params);
+    const emulated = await this.emulateSystemQuery(
+      query,
+      query_params,
+      abort_signal,
+    );
+    if (emulated) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- shim implements the used subset
+      return new HotdataResultSet(emulated, format) as unknown as BaseResultSet<
+        ReadableStream,
+        Format
+      >;
+    }
+    const inlined = inlineIdentifierParams(query, query_params);
+    query = rewriteForHotdata(inlined.sql);
+    query_params = inlined.params;
+    // ClickHouse trailing `FORMAT X` / SETTINGS are accepted and ignored by the
+    // transpiler, so the SQL goes through unchanged.
+    const res = await this.fetchImpl(`${this.apiUrl}/query`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${this.apiKey}`,
+        "Content-Type": "application/json",
+        "X-Workspace-Id": this.workspaceId,
+        "X-Database-Id": this.databaseId,
+      },
+      body: JSON.stringify({
+        sql: query,
+        dialect: "clickhouse",
+        params: query_params,
+      }),
+      signal: abort_signal,
+    });
+    const body: any = await res.json().catch(() => ({}));
+    if (!res.ok || body.error) {
+      throw new HotdataQueryError(
+        body?.error?.message ?? `Hotdata query failed (HTTP ${res.status})`,
+        res.status,
+        body?.error?.code,
+      );
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- shim implements the used subset
+    return new HotdataResultSet(
+      body as HotdataQueryResponse,
+      format,
+    ) as unknown as BaseResultSet<ReadableStream, Format>;
+  }
+}

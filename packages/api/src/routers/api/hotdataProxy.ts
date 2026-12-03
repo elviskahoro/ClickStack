@@ -1,3 +1,4 @@
+import { performance } from 'perf_hooks';
 import { HotdataClient } from '@hyperdx/common-utils/dist/clickhouse/hotdata';
 import express from 'express';
 import { z } from 'zod/v3';
@@ -8,8 +9,13 @@ import { getConnectionById } from '@/controllers/connection';
 import { getNonNullUserWithTeam } from '@/middleware/auth';
 import { validateRequestHeaders } from '@/middleware/validation';
 import { Api400Error, Api404Error } from '@/utils/errors';
+import { recordOperationOutcome } from '@/utils/instrumentation';
 import { IPV6_BRACKET_RE, isPrivateIp } from '@/utils/validators';
 import { objectIdSchema } from '@/utils/zod';
+
+// The connection test swallows its errors (returning JSON), so it reports its
+// own SLI like the ClickHouse test. See agent_docs/observability.md.
+const CONNECTION_TEST_OPERATION = 'hotdata_proxy.connection_test';
 
 const router = express.Router();
 
@@ -39,6 +45,7 @@ router.post(
     if (isPrivateIp(parsed.hostname.replace(IPV6_BRACKET_RE, ''))) {
       return res.status(400).json({ success: false, error: 'Invalid host' });
     }
+    const startedAt = performance.now();
     try {
       const client = createClickhouseClient({
         host,
@@ -52,8 +59,18 @@ router.post(
         query: 'SELECT 1',
         abort_signal: AbortSignal.timeout(10_000),
       });
+      recordOperationOutcome({
+        operation: CONNECTION_TEST_OPERATION,
+        outcome: 'success',
+        durationMs: performance.now() - startedAt,
+      });
       return res.json({ success: true });
     } catch {
+      recordOperationOutcome({
+        operation: CONNECTION_TEST_OPERATION,
+        outcome: 'error',
+        durationMs: performance.now() - startedAt,
+      });
       return res.status(500).json({
         success: false,
         error:

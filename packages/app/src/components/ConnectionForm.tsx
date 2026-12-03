@@ -218,6 +218,9 @@ export function ConnectionForm({
             host: stripped,
             username: '',
             hyperdxSettingPrefix: null,
+            backend: undefined,
+            hotdataWorkspaceId: undefined,
+            hotdataDatabaseId: undefined,
           }
         : {
             ...data,
@@ -322,18 +325,22 @@ export function ConnectionForm({
                   // existing connection would send it to the other.
                   disabled={!isNew}
                   onChange={next => {
+                    if (next === (value ?? 'clickhouse')) return;
                     onChange(next);
-                    // Keep a host the user typed; otherwise swap the
-                    // per-backend default in.
-                    const host = getValues('host');
-                    if (next === 'hotdata') {
-                      if (!host || host === connection.host) {
-                        setValue('host', HOTDATA_DEFAULT_API_URL);
-                      }
-                      setValue('isPrometheusEndpoint', false);
-                    } else if (host === HOTDATA_DEFAULT_API_URL) {
-                      setValue('host', connection.host ?? '');
-                    }
+                    // Each backend has its own credentials and host: carry
+                    // nothing over, so a ClickHouse password is never sent to
+                    // Hotdata as an API key (or the reverse).
+                    setValue('password', '');
+                    setValue('username', connection.username ?? '');
+                    setValue('hotdataWorkspaceId', '');
+                    setValue('hotdataDatabaseId', '');
+                    setValue('isPrometheusEndpoint', false);
+                    setValue(
+                      'host',
+                      next === 'hotdata'
+                        ? HOTDATA_DEFAULT_API_URL
+                        : (connection.host ?? ''),
+                    );
                   }}
                   data={[
                     { label: 'ClickHouse', value: 'clickhouse' },
@@ -417,7 +424,14 @@ export function ConnectionForm({
                 name="hotdataWorkspaceId"
                 control={control}
                 placeholder="workxxxxxxxx"
-                rules={{ required: 'Workspace ID is required' }}
+                rules={{
+                  // Checked at submit time: the field stays registered after
+                  // switching back to ClickHouse and must not block that save.
+                  validate: v =>
+                    getValues('backend') !== 'hotdata' ||
+                    !!v ||
+                    'Workspace ID is required',
+                }}
               />
             </Box>
             <Box>
@@ -429,7 +443,14 @@ export function ConnectionForm({
                 name="hotdataDatabaseId"
                 control={control}
                 placeholder="dbidxxxxxxxx"
-                rules={{ required: 'Database ID is required' }}
+                rules={{
+                  // Checked at submit time: the field stays registered after
+                  // switching back to ClickHouse and must not block that save.
+                  validate: v =>
+                    getValues('backend') !== 'hotdata' ||
+                    !!v ||
+                    'Database ID is required',
+                }}
               />
             </Box>
           </>
@@ -461,7 +482,7 @@ export function ConnectionForm({
                     setShowUpdatePassword(true);
                   }}
                 >
-                  Update Password
+                  {isHotdata ? 'Update API Key' : 'Update Password'}
                 </Button>
               )}
               {showPasswordInput && (
@@ -476,11 +497,12 @@ export function ConnectionForm({
                         ? 'Hotdata API key'
                         : 'Password (default: blank)'
                     }
-                    rules={
-                      isHotdata && isNew
-                        ? { required: 'API key is required' }
-                        : undefined
-                    }
+                    rules={{
+                      validate: v =>
+                        !(getValues('backend') === 'hotdata' && isNew) ||
+                        !!v ||
+                        'API key is required',
+                    }}
                   />
                   {!isNew && !isHostChanged && (
                     <Button
@@ -498,7 +520,8 @@ export function ConnectionForm({
               )}
               {isHostChanged && (
                 <Text size="xs" c="dimmed" mt="xs">
-                  Re-enter the password to move this connection to a new host.
+                  Re-enter the {isHotdata ? 'API key' : 'password'} to move this
+                  connection to a new host.
                 </Text>
               )}
             </Box>
@@ -601,7 +624,9 @@ export function ConnectionForm({
                   ? isHotdata
                     ? 'Enter the Hotdata API URL to test the connection.'
                     : 'Enter a ClickHouse host to test the connection.'
-                  : '🔒 Password re-entry required for security'
+                  : isHotdata
+                    ? '🔒 API key re-entry required for security'
+                    : '🔒 Password re-entry required for security'
             }
             position="right"
             disabled={isNew && !!watchedHost && !isPrometheusEndpoint}
@@ -609,7 +634,11 @@ export function ConnectionForm({
           >
             <Button
               disabled={
-                !formState.isValid || !watchedHost || isPrometheusEndpoint
+                !formState.isValid ||
+                !watchedHost ||
+                isPrometheusEndpoint ||
+                // The stored key is never sent back to the browser.
+                (isHotdata && !showPasswordInput)
               }
               variant={
                 testConnectionState === TestConnectionState.Invalid

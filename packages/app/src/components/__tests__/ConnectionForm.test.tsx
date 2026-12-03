@@ -506,6 +506,48 @@ describe('ConnectionForm', () => {
       expect(mockTestConnectionMutateAsync).not.toHaveBeenCalled();
     });
 
+    it('drops a typed ClickHouse password when switching to Hotdata', async () => {
+      renderWithMantine(
+        <ConnectionForm connection={baseConnection} isNew={true} />,
+      );
+      fireEvent.change(screen.getByTestId('connection-password-input'), {
+        target: { value: 'clickhouse-pass' },
+      });
+
+      fireEvent.click(screen.getByLabelText('Hotdata'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('connection-password-input')).toHaveValue('');
+      });
+      expect(screen.getByTestId('connection-host-input')).toHaveValue(
+        'https://api.hotdata.dev/v1',
+      );
+    });
+
+    it('does not carry Hotdata ids into a ClickHouse save', async () => {
+      renderWithMantine(
+        <ConnectionForm connection={baseConnection} isNew={true} />,
+      );
+      fireEvent.click(screen.getByLabelText('Hotdata'));
+      fireEvent.change(
+        screen.getByTestId('connection-hotdata-workspace-input'),
+        { target: { value: 'ws-1' } },
+      );
+      fireEvent.click(screen.getByLabelText('ClickHouse'));
+      fireEvent.change(screen.getByTestId('connection-name-input'), {
+        target: { value: 'CH' },
+      });
+      fireEvent.click(screen.getByTestId('connection-save-button'));
+
+      await waitFor(() => {
+        expect(mockCreateMutate).toHaveBeenCalledTimes(1);
+      });
+      const saved = mockCreateMutate.mock.calls[0][0].connection;
+      expect(saved.backend).toBeUndefined();
+      expect(saved.hotdataWorkspaceId).toBeUndefined();
+      expect(saved.host).toBe('http://localhost:8123');
+    });
+
     it('does not let an existing connection switch backend', () => {
       renderWithMantine(
         <ConnectionForm

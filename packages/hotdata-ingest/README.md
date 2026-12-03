@@ -18,6 +18,8 @@ database, replacing the ClickHouse exporter in the OpenTelemetry Collector.
 
 ```sh
 export HOTDATA_API_KEY=... HOTDATA_WORKSPACE=... HOTDATA_DATABASE=...
+export INGEST_TOKEN=...   # senders send `Authorization: Bearer <token>`
+# (INGEST_ALLOW_ANONYMOUS=1 disables auth, for a trusted private network only)
 # optional: HOTDATA_SCHEMA=default HOTDATA_API_URL=... PORT=4318
 #           BATCH_MAX_ROWS=10000 BATCH_MAX_AGE_S=5
 uv run hotdata-ingest
@@ -30,6 +32,8 @@ exporters:
   otlphttp/hotdata:
     endpoint: http://hotdata-ingest:4318
     encoding: json   # or proto
+    headers:
+      Authorization: Bearer ${env:INGEST_TOKEN}
 service:
   pipelines:
     logs:    { receivers: [otlp], exporters: [otlphttp/hotdata] }
@@ -46,7 +50,7 @@ and sources pointing at schema `default`.
   sum only).
 - No `ALIAS`/`MATERIALIZED` columns, rollups or session replay table
   (`hyperdx_sessions`); Hotdata has no equivalent yet (see the tracking issues).
-- No auth on the receiver: run it on a private network.
+- Auth is one shared bearer token (`INGEST_TOKEN`); there is no TLS, so run it on a private network or behind a TLS proxy.
 - Each flush is a full Hotdata publish, so keep batches large.
 
 ## Test

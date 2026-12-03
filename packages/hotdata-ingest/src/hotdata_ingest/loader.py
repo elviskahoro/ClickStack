@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import logging
+import re
 import threading
 import time
 from collections.abc import Callable
@@ -15,6 +16,7 @@ import pyarrow.parquet as pq
 from .schema import TABLES
 
 log = logging.getLogger("hotdata_ingest")
+_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 def to_parquet(schema: pa.Schema, rows: list[dict[str, Any]]) -> bytes:
@@ -52,6 +54,9 @@ class HotdataSink:
         self._query = hotdata.QueryApi(self._client)
         self._hotdata = hotdata
         self.database_id = database_id
+        # Interpolated into SQL below, so only plain identifiers are allowed.
+        if not _IDENT.fullmatch(schema):
+            raise ValueError(f"invalid schema name: {schema!r}")
         self.schema = schema
 
     def _load(self, name: str, parquet: bytes, mode: str) -> None:
@@ -62,6 +67,8 @@ class HotdataSink:
         self._databases.load_database_table(self.database_id, self.schema, name, req)
 
     def _exists(self, name: str) -> bool:
+        if not _IDENT.fullmatch(name):
+            raise ValueError(f"invalid table name: {name!r}")
         res = self._query.query(
             self._hotdata.QueryRequest(
                 sql=(

@@ -6,6 +6,7 @@ at this server. Supports `application/json` and `application/x-protobuf`.
 
 from __future__ import annotations
 
+import hmac
 import json
 import logging
 import os
@@ -48,9 +49,23 @@ def handle(batcher: Batcher, path: str, content_type: str, body: bytes) -> tuple
     return 200, b"{}"
 
 
-def make_handler(batcher: Batcher):
+def authorized(token: str | None, header: str) -> bool:
+    """Constant-time bearer check; `token=None` means auth is disabled."""
+    if token is None:
+        return True
+    return hmac.compare_digest(header.encode(), f"Bearer {token}".encode())
+
+
+def make_handler(batcher: Batcher, token: str | None = None):
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self) -> None:  # noqa: N802
+            if not authorized(token, self.headers.get("Authorization", "")):
+                out = b'{"error":"unauthorized"}'
+                self.send_response(401)
+                self.send_header("Content-Length", str(len(out)))
+                self.end_headers()
+                self.wfile.write(out)
+                return
             length = int(self.headers.get("Content-Length", "0"))
             if length > MAX_BODY:
                 code, out = 413, b'{"error":"payload too large"}'
@@ -96,6 +111,12 @@ def main() -> None:
         max_rows=int(os.environ.get("BATCH_MAX_ROWS", "10000")),
         max_age_s=float(os.environ.get("BATCH_MAX_AGE_S", "5")),
     )
+    token = os.environ.get("INGEST_TOKEN") or None
+    if token is None and os.environ.get("INGEST_ALLOW_ANONYMOUS") != "1":
+        raise SystemExit(
+            "Set INGEST_TOKEN (senders send `Authorization: Bearer <token>`), "
+            "or INGEST_ALLOW_ANONYMOUS=1 on a trusted private network."
+        )
     stop = threading.Event()
 
     def flusher() -> None:
@@ -108,7 +129,7 @@ def main() -> None:
 
     threading.Thread(target=flusher, daemon=True).start()
     port = int(os.environ.get("PORT", "4318"))
-    server = ThreadingHTTPServer(("0.0.0.0", port), make_handler(batcher))
+    server = ThreadingHTTPServer(("0.0.0.0", port), make_handler(batcher, token))
     log.info("listening on :%d", port)
     try:
         server.serve_forever()

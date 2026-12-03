@@ -184,3 +184,12 @@ def test_protobuf_ids_become_hex():
     (row,) = convert.traces_rows(convert.from_protobuf("traces", req.SerializeToString()))
     assert row["TraceId"] == "0123456789abcdef0123456789abcdef"
     assert row["SpanKind"] == "Client"
+
+
+def test_bearer_auth_is_constant_time_and_optional():
+    from hotdata_ingest.server import authorized
+
+    assert authorized(None, "")
+    assert authorized("t", "Bearer t")
+    assert not authorized("t", "Bearer x")
+    assert not authorized("t", "")

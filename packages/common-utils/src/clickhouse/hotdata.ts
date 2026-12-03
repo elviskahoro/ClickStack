@@ -1,5 +1,6 @@
 import type { BaseResultSet, DataFormat } from "@clickhouse/client-common";
 
+import { rewriteForHotdata } from "./hotdataRewrites";
 import {
   BaseClickhouseClient,
   ClickhouseClientOptions,
@@ -326,7 +327,7 @@ export class HotdataClient extends BaseClickhouseClient {
       >;
     }
     const inlined = inlineIdentifierParams(query, query_params);
-    query = inlined.sql;
+    query = rewriteForHotdata(inlined.sql);
     query_params = inlined.params;
     // ClickHouse trailing `FORMAT X` / SETTINGS are accepted and ignored by the
     // transpiler, so the SQL goes through unchanged.

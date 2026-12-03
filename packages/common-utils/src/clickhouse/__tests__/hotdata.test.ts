@@ -54,13 +54,11 @@ describe("HotdataClient", () => {
   });
 
   it("throws HotdataQueryError with the server message", async () => {
-    const f = jest
-      .fn()
-      .mockResolvedValue({
-        ok: false,
-        status: 400,
-        json: async () => ({ error: { code: "BAD_REQUEST", message: "nope" } }),
-      });
+    const f = jest.fn().mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: { code: "BAD_REQUEST", message: "nope" } }),
+    });
     await expect(mk(f).query({ query: "q" })).rejects.toThrow("nope");
     await expect(mk(f).query({ query: "q" })).rejects.toMatchObject({
       cause: expect.any(HotdataQueryError),

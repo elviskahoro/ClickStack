@@ -50,6 +50,33 @@ export function inlineIdentifierParams(
   return { sql: out, params: rest };
 }
 
+const ISO_TIMESTAMP =
+  /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/;
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Hotdata's JSON results carry column names but no types, while ClickStack's
+ * UI picks number, time and group-by columns from `meta[].type`. Infer a
+ * ClickHouse type from the first non-null value in the column.
+ */
+export function inferClickHouseType(values: unknown[]): string {
+  const v = values.find(x => x != null);
+  if (v === undefined) return 'Nullable(String)';
+  if (typeof v === 'boolean') return 'Bool';
+  if (typeof v === 'number') {
+    return values.every(x => x == null || Number.isInteger(x))
+      ? 'Int64'
+      : 'Float64';
+  }
+  if (Array.isArray(v)) return 'Array(String)';
+  if (typeof v === 'object') return 'Map(String, String)';
+  if (typeof v === 'string') {
+    if (ISO_TIMESTAMP.test(v)) return 'DateTime64(9)';
+    if (ISO_DATE.test(v)) return 'Date';
+  }
+  return 'String';
+}
+
 /** Map an Arrow/DataFusion type name (information_schema) to a ClickHouse type. */
 export function toClickHouseType(arrow: string): string {
   const t = arrow.trim();
@@ -85,8 +112,7 @@ export class HotdataQueryError extends Error {
  * stream(), close() and query_id.
  *
  * Hotdata returns column names but no ClickHouse types, so `meta[].type` is
- * 'Unknown'. Callers that branch on column type need schema metadata from
- * elsewhere (see the Hotdata metadata work in the backend plan).
+ * inferred from the values (see inferClickHouseType).
  */
 export class HotdataResultSet {
   constructor(
@@ -109,7 +135,10 @@ export class HotdataResultSet {
     const f = this.format;
     if (f === 'JSONEachRow') return this.objects() as T;
     if (f === 'JSONCompactEachRow') return rows as T;
-    const meta = columns.map(name => ({ name, type: 'Unknown' }));
+    const meta = columns.map((name, i) => ({
+      name,
+      type: inferClickHouseType(rows.map(r => r[i])),
+    }));
     const base = {
       meta,
       rows: this.res.row_count,

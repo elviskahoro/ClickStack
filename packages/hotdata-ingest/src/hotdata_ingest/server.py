@@ -49,14 +49,12 @@ def handle(batcher: Batcher, path: str, content_type: str, body: bytes) -> tuple
     return 200, b"{}"
 
 
-def authorized(token: str | None, header: str) -> bool:
-    """Constant-time bearer check; `token=None` means auth is disabled."""
-    if token is None:
-        return True
+def authorized(token: str, header: str) -> bool:
+    """Constant-time bearer check."""
     return hmac.compare_digest(header.encode(), f"Bearer {token}".encode())
 
 
-def make_handler(batcher: Batcher, token: str | None = None):
+def make_handler(batcher: Batcher, token: str):
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self) -> None:  # noqa: N802
             if not authorized(token, self.headers.get("Authorization", "")):
@@ -111,11 +109,10 @@ def main() -> None:
         max_rows=int(os.environ.get("BATCH_MAX_ROWS", "10000")),
         max_age_s=float(os.environ.get("BATCH_MAX_AGE_S", "5")),
     )
-    token = os.environ.get("INGEST_TOKEN") or None
-    if token is None and os.environ.get("INGEST_ALLOW_ANONYMOUS") != "1":
+    token = os.environ.get("INGEST_TOKEN", "")
+    if not token:
         raise SystemExit(
-            "Set INGEST_TOKEN (senders send `Authorization: Bearer <token>`), "
-            "or INGEST_ALLOW_ANONYMOUS=1 on a trusted private network."
+            "INGEST_TOKEN is required: senders send `Authorization: Bearer <token>`."
         )
     stop = threading.Event()
 

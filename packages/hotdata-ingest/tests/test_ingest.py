@@ -186,10 +186,9 @@ def test_protobuf_ids_become_hex():
     assert row["SpanKind"] == "Client"
 
 
-def test_bearer_auth_is_constant_time_and_optional():
+def test_bearer_auth_rejects_missing_and_wrong_tokens():
     from hotdata_ingest.server import authorized
 
-    assert authorized(None, "")
     assert authorized("t", "Bearer t")
     assert not authorized("t", "Bearer x")
     assert not authorized("t", "")

@@ -18,8 +18,7 @@ database, replacing the ClickHouse exporter in the OpenTelemetry Collector.
 
 ```sh
 export HOTDATA_API_KEY=... HOTDATA_WORKSPACE=... HOTDATA_DATABASE=...
-export INGEST_TOKEN=...   # senders send `Authorization: Bearer <token>`
-# (INGEST_ALLOW_ANONYMOUS=1 disables auth, for a trusted private network only)
+export INGEST_TOKEN=...   # required; senders send `Authorization: Bearer <token>`
 # optional: HOTDATA_SCHEMA=default HOTDATA_API_URL=... PORT=4318
 #           BATCH_MAX_ROWS=10000 BATCH_MAX_AGE_S=5
 uv run hotdata-ingest

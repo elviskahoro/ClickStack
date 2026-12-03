@@ -98,6 +98,71 @@ describe('hotdata-proxy router', () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  describe('POST /hotdata-proxy/test', () => {
+    const body = {
+      host: 'https://api.hotdata.test/v1',
+      password: 'hd-secret-key',
+      hotdataWorkspaceId: 'ws-1',
+      hotdataDatabaseId: 'db-1',
+    };
+
+    it('reports success when Hotdata answers SELECT 1', async () => {
+      const { agent } = await getLoggedInAgent(server);
+      mockFetch.mockResolvedValueOnce(
+        hotdataResponse({ columns: ['1'], rows: [[1]], row_count: 1 }),
+      );
+
+      const res = await agent
+        .post('/hotdata-proxy/test')
+        .send(body)
+        .expect(200);
+
+      expect(res.body).toEqual({ success: true });
+      const [, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+      expect(JSON.parse(init.body as string).sql).toBe('SELECT 1');
+    });
+
+    it('fails without echoing the upstream response or the key', async () => {
+      const { agent } = await getLoggedInAgent(server);
+      mockFetch.mockResolvedValueOnce(
+        hotdataResponse(
+          { error: { message: 'secret detail hd-secret-key' } },
+          401,
+        ),
+      );
+
+      const res = await agent
+        .post('/hotdata-proxy/test')
+        .send(body)
+        .expect(500);
+
+      expect(res.body.success).toBe(false);
+      expect(JSON.stringify(res.body)).not.toContain('hd-secret-key');
+      expect(JSON.stringify(res.body)).not.toContain('secret detail');
+    });
+
+    it('rejects private hosts and non-http protocols without calling out', async () => {
+      const { agent } = await getLoggedInAgent(server);
+      await agent
+        .post('/hotdata-proxy/test')
+        .send({ ...body, host: 'http://169.254.169.254/v1' })
+        .expect(400);
+      await agent
+        .post('/hotdata-proxy/test')
+        .send({ ...body, host: 'ftp://example.com/v1' })
+        .expect(400);
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it('requires the key and ids', async () => {
+      const { agent } = await getLoggedInAgent(server);
+      await agent
+        .post('/hotdata-proxy/test')
+        .send({ host: body.host, password: '' })
+        .expect(400);
+    });
+  });
+
   it('rejects requests without a connection id header', async () => {
     const { agent } = await getLoggedInAgent(server);
     await agent.post('/hotdata-proxy').send({ query: 'SELECT 1' }).expect(400);

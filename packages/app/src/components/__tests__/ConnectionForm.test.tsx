@@ -33,10 +33,16 @@ jest.mock('@mantine/notifications', () => ({
 }));
 
 const mockTestConnectionMutateAsync = jest.fn();
+const mockTestHotdataMutateAsync = jest.fn();
 jest.mock('@/api', () => ({
   ...(jest.requireActual('@/api') ?? {}),
   useTestConnection: () => ({
     mutateAsync: mockTestConnectionMutateAsync.mockResolvedValue({
+      success: true,
+    }),
+  }),
+  useTestHotdataConnection: () => ({
+    mutateAsync: mockTestHotdataMutateAsync.mockResolvedValue({
       success: true,
     }),
   }),
@@ -57,6 +63,7 @@ describe('ConnectionForm', () => {
     mockCreateMutate.mockClear();
     mockUpdateMutate.mockClear();
     mockTestConnectionMutateAsync.mockClear();
+    mockTestHotdataMutateAsync.mockClear();
     (
       jest.requireMock('@mantine/notifications') as any
     ).notifications.show.mockClear();
@@ -382,6 +389,173 @@ describe('ConnectionForm', () => {
         }),
         expect.anything(),
       );
+    });
+  });
+
+  describe('Hotdata backend', () => {
+    it('shows Hotdata fields and saves a Hotdata connection', async () => {
+      renderWithMantine(
+        <ConnectionForm connection={baseConnection} isNew={true} />,
+      );
+
+      fireEvent.click(screen.getByLabelText('Hotdata'));
+
+      await waitFor(() => {
+        expect(
+          screen.getByTestId('connection-hotdata-workspace-input'),
+        ).toBeInTheDocument();
+      });
+      // ClickHouse-only fields are hidden.
+      expect(
+        screen.queryByTestId('connection-username-input'),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByTestId('connection-prometheus-compatible-switch'),
+      ).not.toBeInTheDocument();
+      // The API URL is prefilled with the Hotdata default.
+      expect(screen.getByTestId('connection-host-input')).toHaveValue(
+        'https://api.hotdata.dev/v1',
+      );
+
+      fireEvent.change(screen.getByTestId('connection-name-input'), {
+        target: { value: 'Hotdata prod' },
+      });
+      fireEvent.change(
+        screen.getByTestId('connection-hotdata-workspace-input'),
+        { target: { value: 'ws-1' } },
+      );
+      fireEvent.change(
+        screen.getByTestId('connection-hotdata-database-input'),
+        { target: { value: 'db-1' } },
+      );
+      fireEvent.change(screen.getByTestId('connection-password-input'), {
+        target: { value: 'hd-key' },
+      });
+      fireEvent.click(screen.getByTestId('connection-save-button'));
+
+      await waitFor(() => {
+        expect(mockCreateMutate).toHaveBeenCalledTimes(1);
+      });
+      expect(mockCreateMutate.mock.calls[0][0].connection).toMatchObject({
+        name: 'Hotdata prod',
+        host: 'https://api.hotdata.dev/v1',
+        username: '',
+        password: 'hd-key',
+        backend: 'hotdata',
+        hotdataWorkspaceId: 'ws-1',
+        hotdataDatabaseId: 'db-1',
+        isPrometheusEndpoint: false,
+      });
+    });
+
+    it('requires workspace and database ids', async () => {
+      renderWithMantine(
+        <ConnectionForm connection={baseConnection} isNew={true} />,
+      );
+      fireEvent.click(screen.getByLabelText('Hotdata'));
+      fireEvent.change(screen.getByTestId('connection-name-input'), {
+        target: { value: 'Hotdata prod' },
+      });
+      fireEvent.change(screen.getByTestId('connection-password-input'), {
+        target: { value: 'hd-key' },
+      });
+      fireEvent.click(screen.getByTestId('connection-save-button'));
+
+      await waitFor(() => {
+        expect(
+          screen.getByTestId('connection-hotdata-workspace-input'),
+        ).toHaveAttribute('aria-invalid', 'true');
+      });
+      expect(mockCreateMutate).not.toHaveBeenCalled();
+    });
+
+    it('tests the connection through the Hotdata endpoint', async () => {
+      renderWithMantine(
+        <ConnectionForm connection={baseConnection} isNew={true} />,
+      );
+      fireEvent.click(screen.getByLabelText('Hotdata'));
+      fireEvent.change(screen.getByTestId('connection-name-input'), {
+        target: { value: 'Hotdata prod' },
+      });
+      fireEvent.change(
+        screen.getByTestId('connection-hotdata-workspace-input'),
+        { target: { value: 'ws-1' } },
+      );
+      fireEvent.change(
+        screen.getByTestId('connection-hotdata-database-input'),
+        { target: { value: 'db-1' } },
+      );
+      fireEvent.change(screen.getByTestId('connection-password-input'), {
+        target: { value: 'hd-key' },
+      });
+
+      const testButton = await screen.findByRole('button', {
+        name: /Test Connection/i,
+      });
+      await waitFor(() => expect(testButton).not.toBeDisabled());
+      fireEvent.click(testButton);
+
+      await waitFor(() => {
+        expect(mockTestHotdataMutateAsync).toHaveBeenCalledWith({
+          host: 'https://api.hotdata.dev/v1',
+          password: 'hd-key',
+          hotdataWorkspaceId: 'ws-1',
+          hotdataDatabaseId: 'db-1',
+        });
+      });
+      expect(mockTestConnectionMutateAsync).not.toHaveBeenCalled();
+    });
+
+    it('drops a typed ClickHouse password when switching to Hotdata', async () => {
+      renderWithMantine(
+        <ConnectionForm connection={baseConnection} isNew={true} />,
+      );
+      fireEvent.change(screen.getByTestId('connection-password-input'), {
+        target: { value: 'clickhouse-pass' },
+      });
+
+      fireEvent.click(screen.getByLabelText('Hotdata'));
+
+      await waitFor(() => {
+        expect(screen.getByTestId('connection-password-input')).toHaveValue('');
+      });
+      expect(screen.getByTestId('connection-host-input')).toHaveValue(
+        'https://api.hotdata.dev/v1',
+      );
+    });
+
+    it('does not carry Hotdata ids into a ClickHouse save', async () => {
+      renderWithMantine(
+        <ConnectionForm connection={baseConnection} isNew={true} />,
+      );
+      fireEvent.click(screen.getByLabelText('Hotdata'));
+      fireEvent.change(
+        screen.getByTestId('connection-hotdata-workspace-input'),
+        { target: { value: 'ws-1' } },
+      );
+      fireEvent.click(screen.getByLabelText('ClickHouse'));
+      fireEvent.change(screen.getByTestId('connection-name-input'), {
+        target: { value: 'CH' },
+      });
+      fireEvent.click(screen.getByTestId('connection-save-button'));
+
+      await waitFor(() => {
+        expect(mockCreateMutate).toHaveBeenCalledTimes(1);
+      });
+      const saved = mockCreateMutate.mock.calls[0][0].connection;
+      expect(saved.backend).toBeUndefined();
+      expect(saved.hotdataWorkspaceId).toBeUndefined();
+      expect(saved.host).toBe('http://localhost:8123');
+    });
+
+    it('does not let an existing connection switch backend', () => {
+      renderWithMantine(
+        <ConnectionForm
+          connection={{ ...baseConnection, id: 'abc' }}
+          isNew={false}
+        />,
+      );
+      expect(screen.getByLabelText('Hotdata')).toBeDisabled();
     });
   });
 });

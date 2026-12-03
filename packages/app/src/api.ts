@@ -857,6 +857,24 @@ const api = {
         }).json<{ success: boolean; error?: string }>(),
     });
   },
+  useTestHotdataConnection() {
+    return useMutation<
+      { success: boolean; error?: string },
+      Error,
+      {
+        host: string;
+        password: string;
+        hotdataWorkspaceId: string;
+        hotdataDatabaseId: string;
+      }
+    >({
+      mutationFn: async body =>
+        hdxServer(`hotdata-proxy/test`, {
+          method: 'POST',
+          json: body,
+        }).json<{ success: boolean; error?: string }>(),
+    });
+  },
 };
 export default api;
 

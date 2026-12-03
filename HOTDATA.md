@@ -94,11 +94,12 @@ Notes:
 - **Not available serverlessly:** the OpAMP server and the Go collector (not
   needed with this receiver), and PromQL.
 - **DumboDB cannot run inside the function.** DoltHub is only a clone/push/pull
-  remote for DumboDB, not a server, so the metadata store needs a running
-  DumboDB reachable over TCP. I tried embedding the release binary in the
-  function: it does not run on Vercel's Node runtime (needs glibc 2.38 and ICU
-  74 shared libraries; the runtime has older ones), and per-instance copies
-  would diverge anyway. Host it on an always-on container instead.
+  remote for DumboDB, not a server, and the release binary needs glibc 2.38 and
+  ICU 74 (Vercel's runtime has older ones). The metadata store is a hosted
+  DumboDB with TLS and auth; see `deploy/dumbodb/README.md`.
+- **`NODE_OPTIONS=--experimental-require-module`** is required on Vercel: the
+  API's CommonJS build `require()`s the ESM-only AI SDK, which Vercel's runtime
+  rejects without it.
 - **Verified on a preview:** the inlined API, the cron route and the OTLP
   receiver all load and run; they reach the database step and fail there only
   because no `MONGO_URI` is set.

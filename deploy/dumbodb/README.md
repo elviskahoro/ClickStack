@@ -1,0 +1,49 @@
+# Hosted DumboDB (metadata store)
+
+ClickStack on Vercel has no always-on process, so its MongoDB-compatible
+metadata store runs here: [DumboDB](https://github.com/dolthub/dumbodb) 0.9.2 in
+a container with a volume, TLS required and auth on. DumboDB cannot run inside a
+Vercel function (its release binary needs glibc 2.38 and ICU 74), and DoltHub is
+only a clone/push/pull remote for it, not a server.
+
+Deployed on Railway as the `dumbodb` service with a volume at `/var/lib/dumbodb`
+and a TCP proxy to port 27017.
+
+## Variables (service)
+
+| Variable                                                    | Value                             |
+| ----------------------------------------------------------- | --------------------------------- |
+| `MONGO_INITDB_ROOT_USERNAME` / `MONGO_INITDB_ROOT_PASSWORD` | root user, created on first start |
+| `DUMBODB_TLS_CERT_KEY_PEM`                                  | `server.pem` from `gen_pki.py`    |
+| `DUMBODB_TLS_CA_PEM`                                        | `ca.pem` from `gen_pki.py`        |
+
+The entrypoint writes the PEMs to `/tmp` and starts DumboDB with
+`--tlsMode requireTLS --no-metrics`, using a `data/` subdirectory of the volume
+(the volume root holds `lost+found`, which makes the image skip creating the
+root user).
+
+## Deploy
+
+```sh
+uv run --with cryptography python deploy/dumbodb/gen_pki.py /tmp/pki
+railway init -n clickstack-dumbodb
+railway add -s dumbodb -v MONGO_INITDB_ROOT_USERNAME=root -v MONGO_INITDB_ROOT_PASSWORD=<random> \
+  -v "DUMBODB_TLS_CERT_KEY_PEM=$(cat /tmp/pki/server.pem)" -v "DUMBODB_TLS_CA_PEM=$(cat /tmp/pki/ca.pem)"
+railway service link dumbodb && railway volume add -m /var/lib/dumbodb
+(cd deploy/dumbodb && railway up --ci -s dumbodb)
+# then create a TCP proxy to port 27017 (dashboard, or the tcpProxyCreate mutation)
+```
+
+## Vercel side
+
+```
+MONGO_URI=mongodb://root:<password>@<proxy-host>:<proxy-port>/hyperdx?authSource=admin&tls=true&tlsCAFile=/tmp/mongo-ca.pem
+MONGO_CA_PEM=<contents of ca.pem>      # written to /tmp/mongo-ca.pem by the function at start
+MONGO_TTL_INDEXES=false
+NODE_OPTIONS=--experimental-require-module   # the ESM-only AI SDK is require()d by the CommonJS API build
+```
+
+## Backup and versioning
+
+DumboDB can push to a DoltHub remote (`dumboPush`), but DoltHub remotes need
+Dolt credentials in the server environment (`dolt login`); not set up yet.

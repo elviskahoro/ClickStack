@@ -39,7 +39,6 @@ tasks:
       ref: ${{ init.ref }}
       submodules: false
       preserve-git-dir: true
-      github-token: ${{ github['elviskahoro'].token }}
 
   - key: pullfrog
     use: code

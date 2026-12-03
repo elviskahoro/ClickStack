@@ -27,6 +27,9 @@ import { captureProxyBody } from './utils/proxyBody';
 
 registerAITelemetry();
 
+// connect-mongo takes this in MINUTES (it asserts <= 71582; milliseconds would throw).
+const SESSION_CLEANUP_INTERVAL_MINUTES = 10;
+
 const app: express.Application = express();
 
 const sess: session.SessionOptions & { cookie: session.CookieOptions } = {
@@ -44,7 +47,16 @@ const sess: session.SessionOptions & { cookie: session.CookieOptions } = {
     maxAge: 1000 * 60 * 60 * 24 * 30, // 30 days
   },
   rolling: true,
-  store: new MongoStore({ mongoUrl: config.MONGO_URI }),
+  store: new MongoStore({
+    mongoUrl: config.MONGO_URI,
+    // The default creates a TTL index; servers without them clean up in-process.
+    ...(config.MONGO_TTL_INDEXES
+      ? {}
+      : {
+          autoRemove: 'interval' as const,
+          autoRemoveInterval: SESSION_CLEANUP_INTERVAL_MINUTES,
+        }),
+  }),
 };
 
 app.set('trust proxy', 1);

@@ -55,6 +55,10 @@ export const IS_CI = NODE_ENV === 'test';
 export const IS_DEV = NODE_ENV === 'development';
 export const IS_PROD = NODE_ENV === 'production';
 export const MONGO_URI = env.MONGO_URI;
+// Set to 'false' for MongoDB-compatible servers without TTL indexes (DumboDB).
+// Expiry then runs in the `mongo-retention` task and the session store's
+// interval cleanup instead of in the database.
+export const MONGO_TTL_INDEXES = env.MONGO_TTL_INDEXES !== 'false';
 export const OTEL_SERVICE_NAME = env.OTEL_SERVICE_NAME as string;
 export const PORT = Number.parseInt(env.PORT as string);
 export const OPAMP_PORT = Number.parseInt(env.OPAMP_PORT as string);

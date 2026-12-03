@@ -22,6 +22,12 @@ if [ -n "$DASHBOARD_PROVISIONER_DIR" ]; then
   EXTRA_CMDS="./packages/api/bin/hyperdx task provision-dashboards"
 fi
 
+# Servers without TTL indexes (DumboDB) need the retention task to expire documents
+if [ "$MONGO_TTL_INDEXES" = "false" ]; then
+  EXTRA_NAMES="${EXTRA_NAMES},MONGO-RETENTION"
+  RETENTION_CMD="./packages/api/bin/hyperdx task mongo-retention"
+fi
+
 # Use concurrently to run all services
 ./node_modules/.bin/concurrently \
   "--kill-others-on-fail" \
@@ -29,4 +35,5 @@ fi
   "PORT=${HYPERDX_API_PORT:-8000} HYPERDX_APP_PORT=${HYPERDX_APP_PORT:-8080} ./packages/api/bin/hyperdx api" \
   "cd ./packages/app/packages/app && HOSTNAME='${HYPERDX_APP_LISTEN_HOSTNAME:-0.0.0.0}' HYPERDX_API_PORT=${HYPERDX_API_PORT:-8000} PORT=${HYPERDX_APP_PORT:-8080} node server.js" \
   "./packages/api/bin/hyperdx task check-alerts" \
-  ${EXTRA_CMDS:+"$EXTRA_CMDS"}
+  ${EXTRA_CMDS:+"$EXTRA_CMDS"} \
+  ${RETENTION_CMD:+"$RETENTION_CMD"}

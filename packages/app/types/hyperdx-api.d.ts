@@ -5,3 +5,5 @@
 // built.
 declare module '@hyperdx/api/build/serverless';
 declare module '@hyperdx/api/build/serverlessTask';
+declare module '@hyperdx/api/build/serverless.js';
+declare module '@hyperdx/api/build/serverlessTask.js';

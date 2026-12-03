@@ -93,3 +93,12 @@ Notes:
   about 4.5 MB). Each load is a full Hotdata publish.
 - **Not available serverlessly:** the OpAMP server and the Go collector (not
   needed with this receiver), and PromQL.
+- **DumboDB cannot run inside the function.** DoltHub is only a clone/push/pull
+  remote for DumboDB, not a server, so the metadata store needs a running
+  DumboDB reachable over TCP. I tried embedding the release binary in the
+  function: it does not run on Vercel's Node runtime (needs glibc 2.38 and ICU
+  74 shared libraries; the runtime has older ones), and per-instance copies
+  would diverge anyway. Host it on an always-on container instead.
+- **Verified on a preview:** the inlined API, the cron route and the OTLP
+  receiver all load and run; they reach the database step and fail there only
+  because no `MONGO_URI` is set.

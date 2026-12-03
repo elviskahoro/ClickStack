@@ -1,6 +1,8 @@
 import { timingSafeEqual } from 'crypto';
 import { NextApiRequest, NextApiResponse } from 'next';
 
+import { loadInlineApi } from '@/inlineApi';
+
 // Runs one scheduled API task per request, for platforms with no always-on
 // process (Vercel Cron). Vercel sends `Authorization: Bearer $CRON_SECRET`.
 // Only meaningful with the inlined API (`HDX_PREVIEW_INLINE_API=true`).
@@ -35,12 +37,10 @@ export default async function handler(
     return;
   }
   try {
-    const mod = await import(
-      /* webpackIgnore: true */
-      /* turbopackIgnore: true */
-      '@hyperdx/api/build/serverlessTask'
+    const mod = await loadInlineApi('serverlessTask');
+    const result = await (mod.runServerlessTask ?? mod.default)(
+      task as 'check-alerts',
     );
-    const result = await mod.runServerlessTask(task as 'check-alerts');
     res.status(200).json({ ok: true, ...result });
   } catch (e) {
     console.error(`cron task ${task} failed`, e);

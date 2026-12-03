@@ -4,6 +4,7 @@ export enum TaskName {
   PING_PONG = 'ping-pong',
   CHECK_ALERTS = 'check-alerts',
   PROVISION_DASHBOARDS = 'provision-dashboards',
+  MONGO_RETENTION = 'mongo-retention',
 }
 
 /**
@@ -34,16 +35,24 @@ const provisionDashboardsTaskArgsSchema = z.object({
   taskName: z.literal(TaskName.PROVISION_DASHBOARDS),
 });
 
+const mongoRetentionTaskArgsSchema = z.object({
+  taskName: z.literal(TaskName.MONGO_RETENTION),
+});
+
 const taskArgsSchema = z.discriminatedUnion('taskName', [
   pingTaskArgsSchema,
   checkAlertsTaskArgsSchema,
   provisionDashboardsTaskArgsSchema,
+  mongoRetentionTaskArgsSchema,
 ]);
 
 export type PingTaskArgs = z.infer<typeof pingTaskArgsSchema>;
 export type CheckAlertsTaskArgs = z.infer<typeof checkAlertsTaskArgsSchema>;
 export type ProvisionDashboardsTaskArgs = z.infer<
   typeof provisionDashboardsTaskArgsSchema
+>;
+export type MongoRetentionTaskArgs = z.infer<
+  typeof mongoRetentionTaskArgsSchema
 >;
 export type TaskArgs = z.infer<typeof taskArgsSchema>;
 

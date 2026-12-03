@@ -44,7 +44,13 @@ const sess: session.SessionOptions & { cookie: session.CookieOptions } = {
     maxAge: 1000 * 60 * 60 * 24 * 30, // 30 days
   },
   rolling: true,
-  store: new MongoStore({ mongoUrl: config.MONGO_URI }),
+  store: new MongoStore({
+    mongoUrl: config.MONGO_URI,
+    // The default creates a TTL index; servers without them clean up in-process.
+    ...(config.MONGO_TTL_INDEXES
+      ? {}
+      : { autoRemove: 'interval' as const, autoRemoveInterval: 10 }),
+  }),
 };
 
 app.set('trust proxy', 1);

@@ -1,5 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
-import ms from 'ms';
+import { TEAM_INVITE_TTL_MS, ttlIndexOptions } from '@/models/ttl';
 
 interface ITeamInvite {
   createdAt: Date;
@@ -32,10 +32,7 @@ const TeamInviteSchema = new Schema(
   },
 );
 
-TeamInviteSchema.index(
-  { createdAt: 1 },
-  { expireAfterSeconds: ms('30d') / 1000 },
-);
+TeamInviteSchema.index({ createdAt: 1 }, ttlIndexOptions(TEAM_INVITE_TTL_MS));
 
 TeamInviteSchema.index({ teamId: 1, email: 1 }, { unique: true });
 

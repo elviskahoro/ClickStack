@@ -35,3 +35,24 @@ Create a connection from the connection form (Backend: Hotdata) or the API.
 
 Not supported yet: PromQL (returns a clear "not supported on Hotdata
 connections" error) and histogram percentile charts.
+
+## Using DumboDB instead of MongoDB
+
+[DumboDB](https://github.com/dolthub/dumbodb) speaks the MongoDB wire protocol,
+so the API can use it as its metadata store (users, sources, dashboards,
+alerts). Point `MONGO_URI` at it and set `MONGO_TTL_INDEXES=false`:
+
+```sh
+docker run -p 27017:27017 -v $(pwd)/dumbodb-data:/var/lib/dumbodb \
+  dolthub/dumbodb:latest --no-metrics        # --no-metrics: DumboDB sends anonymous usage metrics by default
+MONGO_URI=mongodb://localhost:27017/hyperdx MONGO_TTL_INDEXES=false
+```
+
+DumboDB does not support TTL indexes, which ClickStack used for session expiry,
+team invites (30 days) and alert history (30 days). With
+`MONGO_TTL_INDEXES=false` those indexes are created without an expiry, the
+session store removes expired sessions itself, and the `mongo-retention` task
+(`hyperdx task mongo-retention`, run it alongside `check-alerts`) deletes
+expired invites and alert history. Everything else in the API's integration
+suite ran unmodified against DumboDB (see the PR for the exact runs). DumboDB is
+pre-1.0 and not yet production-ready by its own README.

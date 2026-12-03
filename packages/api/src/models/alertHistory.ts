@@ -3,7 +3,7 @@ import {
   AlertNotificationTargetTiming,
 } from '@hyperdx/common-utils/dist/types';
 import mongoose, { Schema } from 'mongoose';
-import ms from 'ms';
+import { ALERT_HISTORY_TTL_MS, ttlIndexOptions } from '@/models/ttl';
 
 import { AlertState, IAlertError } from '@/models/alert';
 
@@ -166,7 +166,7 @@ const AlertHistorySchema = new Schema<IAlertHistory>({
 
 AlertHistorySchema.index(
   { createdAt: 1 },
-  { expireAfterSeconds: ms('30d') / 1000 },
+  ttlIndexOptions(ALERT_HISTORY_TTL_MS),
 );
 
 // Used by all alert/task reads: getRecentAlertHistories,

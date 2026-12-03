@@ -11,6 +11,7 @@ import {
   taskExecutionSuccessCounter,
   timeExec,
 } from '@/tasks/metrics';
+import MongoRetentionTask from '@/tasks/mongoRetention';
 import PingPongTask from '@/tasks/pingPongTask';
 import ProvisionDashboardsTask from '@/tasks/provisionDashboards';
 import { asTaskArgs, HdxTask, TaskArgs, TaskName } from '@/tasks/types';
@@ -27,6 +28,8 @@ function createTask(argv: TaskArgs): HdxTask {
       return new PingPongTask(argv);
     case TaskName.PROVISION_DASHBOARDS:
       return new ProvisionDashboardsTask(argv);
+    case TaskName.MONGO_RETENTION:
+      return new MongoRetentionTask(argv);
     default:
       throw new Error(`Unknown task name ${taskName}`);
   }

@@ -76,10 +76,12 @@ One Vercel project serves everything; there is no always-on process.
 
 Project env vars: `HDX_PREVIEW_INLINE_API=true`, `MONGO_URI`,
 `MONGO_TTL_INDEXES` (for DumboDB), `EXPRESS_SESSION_SECRET`,
-`DISABLED_AUTH_METHODS=google,saml`, `CRON_SECRET` (Vercel sends it as a Bearer
-token to cron routes), `INGEST_TOKEN` (collectors send
-`Authorization: Bearer <token>`), and for the receiver `HOTDATA_API_KEY`,
-`HOTDATA_WORKSPACE`, `HOTDATA_DATABASE` (optionally `HOTDATA_SCHEMA`).
+`DISABLED_AUTH_METHODS=google,saml`, `FRONTEND_URL` (the deployment's public
+origin; alert notifications build their links from it and fail with
+`Invalid URL` without it), `CRON_SECRET` (Vercel sends it as a Bearer token to
+cron routes), `INGEST_TOKEN` (collectors send `Authorization: Bearer <token>`),
+and for the receiver `HOTDATA_API_KEY`, `HOTDATA_WORKSPACE`, `HOTDATA_DATABASE`
+(optionally `HOTDATA_SCHEMA`).
 
 Notes:
 

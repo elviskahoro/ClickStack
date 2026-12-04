@@ -3,6 +3,9 @@
 Run: ci/run.sh <subcommand>   (wraps `dagger run python ci/main.py <subcommand>`)
 
 Subcommands:
+  check-alerts
+      Call the deployed app's /api/cron/check-alerts once (Vercel has no scheduler on
+      Hobby). Env: CLICKSTACK_URL, CRON_SECRET, optional VERCEL_PROTECTION_BYPASS.
   clickstack-hotdata-fix-watch [--apply]
       Comment on and label this repo's issues whose upstream Hotdata issue
       (hotdata-dev/hotdata-cli) has closed; pairs in
@@ -51,14 +54,37 @@ async def fix_watch(apply: bool) -> None:
     print(await ctr.with_exec(args).stdout(), end="")
 
 
+async def check_alerts() -> None:
+    src = dag.host().directory(str(CI_DIR), include=["check_alerts.py"])
+    ctr = (
+        dag.container()
+        .from_(PYTHON_IMAGE)
+        .with_directory("/app", src)
+        .with_workdir("/app")
+        .with_env_variable("CLICKSTACK_URL", os.environ.get("CLICKSTACK_URL", ""))
+        .with_secret_variable(
+            "CRON_SECRET", dag.set_secret("cron", os.environ.get("CRON_SECRET", ""))
+        )
+    )
+    bypass = os.environ.get("VERCEL_PROTECTION_BYPASS", "")
+    if bypass:
+        ctr = ctr.with_secret_variable(
+            "VERCEL_PROTECTION_BYPASS", dag.set_secret("bypass", bypass)
+        )
+    print(await ctr.with_exec(["python", "check_alerts.py"]).stdout(), end="")
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("check-alerts")
     fw = sub.add_parser("clickstack-hotdata-fix-watch")
     fw.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     async with dagger.connection(dagger.Config(log_output=sys.stderr)):
-        if args.cmd == "clickstack-hotdata-fix-watch":
+        if args.cmd == "check-alerts":
+            await check_alerts()
+        elif args.cmd == "clickstack-hotdata-fix-watch":
             await fix_watch(args.apply)
 
 

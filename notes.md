@@ -188,8 +188,12 @@ at the time of writing.
 
 ## Open work (see the GitHub issues)
 
-- #19 docker-compose stack (ask the owner first) and #20 manual browser check; the connection form (#18) is done.
-- Hotdata-side gaps #1-#10, #24, #26 (the fix-watch cron comments on them when upstream closes).
-- #31: the DumboDB container is live, so close or retitle it.
-- Promote Vercel to production; an app-scoped DumboDB user (the API uses root today); DoltHub backup of DumboDB;
-  exponential histogram and summary ingest.
+- #19 docker-compose stack (ask the owner first) and #20 manual browser check;
+  the connection form (#18) is done.
+- Hotdata-side gaps #1-#10, #24, #26 (the fix-watch cron comments on them when
+  upstream closes).
+- #31: the DumboDB container is live and embedding is gone; only the DoltHub
+  backup (needs `dolt login` credentials in the container) remains, so retitle
+  it.
+- Promote Vercel to production; an app-scoped DumboDB user (the API uses root
+  today); DoltHub backup of DumboDB; exponential histogram and summary ingest.

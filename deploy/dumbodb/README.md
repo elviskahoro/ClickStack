@@ -45,5 +45,10 @@ NODE_OPTIONS=--experimental-require-module   # the ESM-only AI SDK is require()d
 
 ## Backup and versioning
 
-DumboDB can push to a DoltHub remote (`dumboPush`), but DoltHub remotes need
-Dolt credentials in the server environment (`dolt login`); not set up yet.
+Railway's volume is the only copy of the data. DumboDB can push it to the
+DoltHub remote `elviskahoro/clickstack` with the `dumboPush` command (and
+restore with `dumboPull`/`dumboClone`), but DoltHub remotes need Dolt
+credentials (`dolt login`) in the server environment. That is not set up, so
+there is no automated backup yet: until it is, take a manual `dumboPush` from a
+session with credentials before risky changes. The Vercel deployment no longer
+embeds DumboDB; it only sets `MONGO_URI`.

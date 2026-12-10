@@ -1,0 +1,183 @@
+"""ClickStack on Modal: an alternative to the Vercel deployment (same env vars).
+
+    modal secret create clickstack MONGO_URI=... EXPRESS_SESSION_SECRET=... (see README.md)
+    modal deploy deploy/modal/app.py
+
+Run from the repo root. Nothing here is imported by the Vercel deployment.
+"""
+
+import subprocess
+from pathlib import Path
+
+import modal
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+IGNORE = ["**/node_modules", "**/.next", "**/build", "**/dist", ".git", ".context", "**/__pycache__"]
+
+app = modal.App("clickstack")
+secret = modal.Secret.from_name("clickstack")
+dumbodb_secret = modal.Secret.from_name("clickstack-dumbodb")
+dumbodb_data = modal.Volume.from_name("clickstack-dumbodb-data", create_if_missing=True)
+
+# Same build steps as vercel.json, with the API inlined into the Next server.
+node_image = (
+    modal.Image.from_registry("node:22-bookworm-slim", add_python="3.14")
+    .apt_install("git", "python3", "make", "g++")
+    .run_commands("corepack enable")
+    .add_local_dir(ROOT, "/repo", copy=True, ignore=IGNORE)
+    .workdir("/repo")
+    .run_commands(
+        "yarn install --immutable",
+        "yarn workspace @hyperdx/common-utils build",
+        "yarn workspace @hyperdx/api build:vercel",
+        "HDX_PREVIEW_INLINE_API=true yarn workspace @hyperdx/app build",
+    )
+    .env({"HDX_PREVIEW_INLINE_API": "true", "NODE_ENV": "production",
+          "NODE_OPTIONS": "--experimental-require-module"})
+)
+
+ingest_image = (
+    modal.Image.debian_slim(python_version="3.14")
+    .pip_install_from_requirements(str(ROOT / "requirements.txt"))
+    .pip_install("fastapi[standard]")
+    .add_local_dir(ROOT / "packages/hotdata-ingest/src", "/app/hotdata-ingest/src")
+)
+
+dumbodb_image = (
+    modal.Image.from_registry("dolthub/dumbodb:0.9.2", add_python="3.14")
+    .add_local_file(
+        ROOT / "deploy/dumbodb/entrypoint.sh",
+        "/usr/local/bin/clickstack-dumbodb-entrypoint.sh",
+        copy=True,
+    )
+    .run_commands("chmod +x /usr/local/bin/clickstack-dumbodb-entrypoint.sh")
+    .entrypoint([])
+)
+
+
+@app.function(image=node_image, secrets=[secret], min_containers=0, timeout=300,
+              scaledown_window=300)
+@modal.concurrent(max_inputs=20)
+@modal.web_server(3000, startup_timeout=120)
+def web():
+    """Next.js app + inlined Express API (UI, /api/*)."""
+    subprocess.Popen(
+        ["yarn", "workspace", "@hyperdx/app", "next", "start", "-p", "3000", "-H", "0.0.0.0"],
+        cwd="/repo",
+    )
+
+
+@app.function(image=ingest_image, secrets=[secret], scaledown_window=60)
+@modal.concurrent(max_inputs=20)
+@modal.asgi_app()
+def ingest():
+    """OTLP/HTTP receiver: POST /v1/{logs,traces,metrics}."""
+    import os
+    import sys
+    import zlib
+
+    from fastapi import FastAPI, Request, Response
+
+    sys.path.insert(0, "/app/hotdata-ingest/src")
+    from hotdata_ingest.loader import Batcher, HotdataSink
+    from hotdata_ingest.server import authorized, handle
+
+    max_body = 32 * 1024 * 1024
+    batcher: Batcher | None = None
+
+    def get_batcher() -> Batcher:
+        nonlocal batcher
+        if batcher is None:
+            sink = HotdataSink(
+                api_key=os.environ["HOTDATA_API_KEY"],
+                workspace_id=os.environ["HOTDATA_WORKSPACE"],
+                database_id=os.environ["HOTDATA_DATABASE"],
+                schema=os.environ.get("HOTDATA_SCHEMA", "default"),
+                host=os.environ.get("HOTDATA_API_URL"),
+            )
+            # Containers can be torn down at any time: flush every request.
+            batcher = Batcher(sink, max_rows=1)
+        return batcher
+
+    api = FastAPI()
+
+    @api.post("/v1/{signal}")
+    async def receive(signal: str, request: Request) -> Response:
+        token = os.environ.get("INGEST_TOKEN", "")
+        if not token or not authorized(token, request.headers.get("authorization", "")):
+            return Response('{"error":"unauthorized"}', 401, media_type="application/json")
+        if signal not in ("logs", "traces", "metrics"):
+            return Response('{"error":"not found"}', 404, media_type="application/json")
+        body = await request.body()
+        if len(body) > max_body:
+            return Response('{"error":"payload too large"}', 413, media_type="application/json")
+        if request.headers.get("content-encoding") == "gzip":
+            # Cap the *decompressed* size too: a small gzip body can expand a lot.
+            d = zlib.decompressobj(wbits=31)
+            try:
+                body = d.decompress(body, max_body)
+            except zlib.error:
+                return Response('{"error":"bad gzip"}', 400, media_type="application/json")
+            if d.unconsumed_tail:
+                return Response('{"error":"payload too large"}', 413, media_type="application/json")
+        code, out = handle(get_batcher(), f"/v1/{signal}",
+                           request.headers.get("content-type", ""), body)
+        return Response(out, code, media_type="application/json")
+
+    return api
+
+
+def _run_task(name: str) -> None:
+    script = ("require('/repo/packages/api/build/serverlessTask.js')"
+              f".runServerlessTask('{name}').then(r=>{{console.log(r);process.exit(0)}},"
+              "e=>{console.error(e);process.exit(1)})")
+    subprocess.run(["node", "-e", script], cwd="/repo", check=True)
+
+
+# The interval is the alert lookback window; keep it in step with the app's
+# alert schedule. Modal has no daily-cron limit, so per-minute is fine.
+@app.function(image=node_image, secrets=[secret], timeout=300, schedule=modal.Cron("* * * * *"))
+def check_alerts():
+    _run_task("check-alerts")
+
+
+@app.function(image=node_image, secrets=[secret], timeout=300, schedule=modal.Cron("0 3 * * *"))
+def mongo_retention():
+    _run_task("mongo-retention")
+
+
+@app.cls(image=dumbodb_image, secrets=[dumbodb_secret], volumes={"/var/lib/dumbodb": dumbodb_data},
+         min_containers=1, max_containers=1, startup_timeout=300)
+class DumboDB:
+    """Metadata store. Stateful and always on: exactly one container, data on a Volume.
+
+    `modal run deploy/modal/app.py::dumbodb_address` prints the TCP tunnel address
+    of the deployed container, for MONGO_URI.
+    """
+
+    @modal.enter()
+    def start(self):
+        import time
+
+        self.tunnel_cm = modal.forward(27017, unencrypted=True)
+        tunnel = self.tunnel_cm.__enter__()
+        self.address = "%s:%s" % tunnel.tcp_socket
+        self.proc = subprocess.Popen(["/usr/local/bin/clickstack-dumbodb-entrypoint.sh"])
+        time.sleep(3)
+        if self.proc.poll() is not None:
+            raise RuntimeError(f"dumbodb exited with {self.proc.returncode}")
+
+    @modal.method()
+    def address_(self) -> str:
+        return self.address
+
+    @modal.exit()
+    def stop(self):
+        self.proc.terminate()
+        self.proc.wait(timeout=30)
+        dumbodb_data.commit()
+
+
+@app.local_entrypoint()
+def dumbodb_address():
+    print("DUMBODB_ADDRESS=" + modal.Cls.from_name("clickstack", "DumboDB")().address_.remote())

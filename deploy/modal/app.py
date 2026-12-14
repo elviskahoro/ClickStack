@@ -131,7 +131,13 @@ def _run_task(name: str) -> None:
     script = ("require('/repo/packages/api/build/serverlessTask.js')"
               f".runServerlessTask('{name}').then(r=>{{console.log(r);process.exit(0)}},"
               "e=>{console.error(e);process.exit(1)})")
-    subprocess.run(["node", "-e", script], cwd="/repo", check=True)
+    # Capture output so the failure email carries Node's error, not just an exit code.
+    proc = subprocess.run(["node", "-e", script], cwd="/repo", capture_output=True, text=True)
+    print(proc.stdout, end="")
+    if proc.returncode != 0:
+        print(proc.stderr, end="")
+        tail = proc.stderr.strip()[-2000:]
+        raise RuntimeError(f"{name} exited {proc.returncode}: {tail}")
 
 
 # The interval is the alert lookback window; keep it in step with the app's

@@ -1,6 +1,6 @@
 # Hosted DumboDB (metadata store)
 
-ClickStack on Vercel has no always-on process, so its MongoDB-compatible
+ClickStack has no always-on app process, so its MongoDB-compatible
 metadata store runs here: [DumboDB](https://github.com/dolthub/dumbodb) 0.9.2 in
 a container with a volume, TLS required and auth on. DumboDB cannot run inside a
 Vercel function (its release binary needs glibc 2.38 and ICU 74), and DoltHub is
@@ -34,11 +34,11 @@ railway service link dumbodb && railway volume add -m /var/lib/dumbodb
 # then create a TCP proxy to port 27017 (dashboard, or the tcpProxyCreate mutation)
 ```
 
-## Vercel side
+## App side
 
 ```
 MONGO_URI=mongodb://root:<password>@<proxy-host>:<proxy-port>/hyperdx?authSource=admin&tls=true&tlsCAFile=/tmp/mongo-ca.pem
-MONGO_CA_PEM=<contents of ca.pem>      # written to /tmp/mongo-ca.pem by the function at start
+MONGO_CA_PEM=<contents of ca.pem>      # written to /tmp/mongo-ca.pem at start
 MONGO_TTL_INDEXES=false
 NODE_OPTIONS=--experimental-require-module   # the ESM-only AI SDK is require()d by the CommonJS API build
 ```
@@ -50,5 +50,4 @@ DoltHub remote `elviskahoro/clickstack` with the `dumboPush` command (and
 restore with `dumboPull`/`dumboClone`), but DoltHub remotes need Dolt
 credentials (`dolt login`) in the server environment. That is not set up, so
 there is no automated backup yet: until it is, take a manual `dumboPush` from a
-session with credentials before risky changes. The Vercel deployment no longer
-embeds DumboDB; it only sets `MONGO_URI`.
+session with credentials before risky changes. The app does not embed DumboDB; it only sets `MONGO_URI`.

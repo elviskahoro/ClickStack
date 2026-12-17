@@ -1,6 +1,6 @@
 # Hosting ClickStack on Modal
 
-Alternative to the Vercel deployment; pick one. Same env vars, same code, no changes to the Vercel setup.
+The supported deployment (Vercel was dropped).
 Telemetry still lives in Hotdata. Run everything from the repo root.
 
 | Piece | Modal function | Notes |

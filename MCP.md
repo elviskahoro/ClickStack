@@ -12,9 +12,10 @@ data sources directly.
 - A **Personal API access key** — find yours in the HyperDX UI under **Team
   Settings > API keys > Personal API access key**
 
-> **Note:** HyperDX v1 ([hyperdx.io](https://hyperdx.io)) does not yet support
-> the MCP server. The documentation below applies to self-hosted HyperDX v2
-> (Free and Enterprise).
+> **Note:** The hosted HyperDX v1 service ([hyperdx.io](https://hyperdx.io))
+> has no MCP endpoint. `/api/mcp` and `/mcp` on `hyperdx.io` and
+> `api.hyperdx.io` return 404. The documentation below applies to self-hosted
+> HyperDX v2 (Free and Enterprise). See [Troubleshooting](#troubleshooting).
 
 ## Endpoint
 
@@ -131,6 +132,28 @@ with:
 
 - **URL:** `<your-hyperdx-url>/api/mcp`
 - **Header:** `Authorization: Bearer <your-personal-access-key>`
+
+## Troubleshooting
+
+Check the connection with an `initialize` request, then list the tools:
+
+```bash
+curl -s -X POST "<your-hyperdx-url>/api/mcp" \
+  -H "Authorization: Bearer $HYPERDX_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"test","version":"0"}}}'
+```
+
+Repeat with `"method":"tools/list"` (and no `params`) to list the tools.
+
+- **404 on `hyperdx.io`:** the hosted service doesn't run the MCP server. Self-host
+  HyperDX (see [DEPLOY.md](/DEPLOY.md)). The frontend's `/api/*` catch-all
+  forwards `/api/mcp` to the backend's `/mcp`, so a public frontend URL with TLS
+  is enough. On serverless deployments set `FRONTEND_URL`.
+- **401:** use a Personal API access key. The Ingestion API key only sends
+  telemetry and is rejected.
+- **429:** requests are limited to 600 per minute per user.
 
 ## Available Tools
 

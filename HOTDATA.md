@@ -62,46 +62,25 @@ else in the API's integration suite ran unmodified against DumboDB (see the PR
 for the exact runs). DumboDB is pre-1.0 and not yet production-ready by its own
 README.
 
-## Deploying on Vercel (serverless)
+## Deploying on Modal
 
-One Vercel project serves everything; there is no always-on process.
+Modal is the supported host: see `deploy/modal/README.md`. It runs the Next.js
+app with the inlined API (`HDX_PREVIEW_INLINE_API=true`), the OTLP receiver
+(`packages/hotdata-ingest`), the `check-alerts` and `mongo-retention` crons, and
+DumboDB with a Volume. Telemetry lives in Hotdata; metadata is DumboDB with
+`MONGO_TTL_INDEXES=false`.
 
-| Piece                                 | Where it runs                                                                                                                                                       |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Next.js app + Express API             | one Next.js function (`HDX_PREVIEW_INLINE_API=true`, see `agent_docs/development.md`; the flag works in any environment)                                            |
-| OTLP receiver                         | Vercel Python Function `api/otlp.py`; `vercel.json` rewrites `/v1/{logs,traces,metrics}` to it, so point a collector's `otlphttp` exporter at the deployment origin |
-| Alerts and retention                  | `pages/api/cron/[task].ts` runs one task per request: `check-alerts`, `mongo-retention`                                                                             |
-| Telemetry data                        | Hotdata (hosted)                                                                                                                                                    |
-| Metadata (users, sources, dashboards) | any MongoDB-compatible server by `MONGO_URI`, e.g. hosted DumboDB with `MONGO_TTL_INDEXES=false`                                                                    |
-
-Project env vars: `HDX_PREVIEW_INLINE_API=true`, `MONGO_URI`,
-`MONGO_TTL_INDEXES` (for DumboDB), `EXPRESS_SESSION_SECRET`,
-`DISABLED_AUTH_METHODS=google,saml`, `FRONTEND_URL` (the deployment's public
-origin; alert notifications build their links from it and fail with
-`Invalid URL` without it), `CRON_SECRET` (Vercel sends it as a Bearer token to
-cron routes), `INGEST_TOKEN` (collectors send `Authorization: Bearer <token>`),
-and for the receiver `HOTDATA_API_KEY`, `HOTDATA_WORKSPACE`, `HOTDATA_DATABASE`
+Secret env vars: `MONGO_URI`, `MONGO_CA_PEM`, `MONGO_TTL_INDEXES`,
+`EXPRESS_SESSION_SECRET`, `DISABLED_AUTH_METHODS=google,saml`, `FRONTEND_URL`
+(the public origin; alert links fail with `Invalid URL` without it),
+`INGEST_TOKEN`, `HOTDATA_API_KEY`, `HOTDATA_WORKSPACE`, `HOTDATA_DATABASE`
 (optionally `HOTDATA_SCHEMA`).
 
 Notes:
 
-- **Schedules.** Vercel Hobby only allows daily crons, so `vercel.json` ships
-  only the daily `mongo-retention` cron. Alerts need a per-minute trigger: on
-  Pro add `{"path": "/api/cron/check-alerts", "schedule": "* * * * *"}` to
-  `crons`, or call that path every minute from any scheduler with
-  `Authorization: Bearer $CRON_SECRET`.
-- **Receiver limits.** No process to batch in, so each request is loaded to
-  Hotdata before it returns; send large batches (a request body is limited to
-  about 4.5 MB). Each load is a full Hotdata publish.
-- **Not available serverlessly:** the OpAMP server and the Go collector (not
-  needed with this receiver), and PromQL.
-- **DumboDB cannot run inside the function.** DoltHub is only a clone/push/pull
-  remote for DumboDB, not a server, and the release binary needs glibc 2.38 and
-  ICU 74 (Vercel's runtime has older ones). The metadata store is a hosted
-  DumboDB with TLS and auth; see `deploy/dumbodb/README.md`.
-- **`NODE_OPTIONS=--experimental-require-module`** is required on Vercel: the
-  API's CommonJS build `require()`s the ESM-only AI SDK, which Vercel's runtime
-  rejects without it.
-- **Verified on a preview:** the inlined API, the cron route and the OTLP
-  receiver all load and run; they reach the database step and fail there only
-  because no `MONGO_URI` is set.
+- **Receiver limits.** Each request is loaded to Hotdata before it returns, so
+  send large batches. Each load is a full Hotdata publish.
+- **Not available:** the OpAMP server, the Go collector (not needed with this
+  receiver), and PromQL.
+- **`NODE_OPTIONS=--experimental-require-module`** is required: the API's
+  CommonJS build `require()`s the ESM-only AI SDK.

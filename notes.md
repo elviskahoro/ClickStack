@@ -1,7 +1,7 @@
 # Notes for future agents: ClickStack on Hotdata, serverless
 
 Findings from porting this fork of ClickStack to run on Hotdata (data), a hosted
-DumboDB (metadata) and Vercel (app + API), all without an always-on process
+DumboDB (metadata) and Modal (app + API), all without an always-on process
 except the DumboDB container. Read `HOTDATA.md` for setup; this file is what we
 learned the hard way. Verify anything time-sensitive before relying on it.
 
@@ -9,12 +9,12 @@ learned the hard way. Verify anything time-sensitive before relying on it.
 
 | Piece                                                   | Where                                                                                                                             | Notes                                                        |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Next.js app + Express API                               | one Vercel function (`HDX_PREVIEW_INLINE_API=true`)                                                                               | the flag name says "preview"; it works in any environment    |
+| Next.js app + Express API                               | Modal `web` function (`HDX_PREVIEW_INLINE_API=true`)                                                                              | the flag name says "preview"; it works in any environment    |
 | Telemetry data                                          | Hotdata (instant database)                                                                                                        | queried with `dialect: "clickhouse"`                         |
-| Metadata (users, sources, dashboards, alerts, sessions) | DumboDB 0.9.2 on Railway (`deploy/dumbodb`)                                                                                       | TLS required, auth on, public TCP proxy                      |
-| OTLP ingest                                             | Vercel Python Function `api/otlp.py` (`/v1/{logs,traces,metrics}` rewrite), also `packages/hotdata-ingest` as a standalone server |                                                              |
-| Alerts                                                  | RWX cron `.rwx/clickstack-check-alerts.yml` calls `/api/cron/check-alerts`                                                        | hourly 07:00-22:00 America/Los_Angeles                       |
-| Retention                                               | Vercel cron `/api/cron/mongo-retention` daily                                                                                     | replaces TTL indexes                                         |
+| Metadata (users, sources, dashboards, alerts, sessions) | DumboDB 0.9.2 on Modal (`deploy/modal`, address via Dict)                                                                         | TLS required, auth on, public TCP proxy                      |
+| OTLP ingest                                             | Modal `ingest` function (`packages/hotdata-ingest`)                                                                               |                                                              |
+| Alerts                                                  | Modal cron `check_alerts`, every minute                                                                                           |                                                              |
+| Retention                                               | Modal cron `mongo_retention`, daily                                                                                               |                                                              |
 | Fix tracking                                            | RWX cron `.rwx/clickstack-hotdata-fix-watch.yml`, `ci/clickstack_hotdata_fix_watch.json`                                          | flags fork issues when the mirrored hotdata-cli issue closes |
 
 Code map: `packages/common-utils/src/clickhouse/hotdata.ts` (HotdataClient),
@@ -113,43 +113,19 @@ at the time of writing.
   alert/checkAlerts/renderChartConfig suites fail the same way on real MongoDB 5
   in the sandbox (seeded ClickHouse gaps), so they are not DumboDB regressions.
 
-## Vercel
+## Vercel (historical)
 
-- Project `clickstack-hotdata` (Hobby). **Hobby only allows daily crons**;
-  per-minute needs Pro. Deploy fails otherwise.
-- Function size limit is 225 MB unzipped (not 250). Next functions here are
-  about 9 MB compressed.
-- `process.cwd()` in the function is `/var/task/packages/app`; the API build is
-  at `/var/task/packages/api/build`. `import('@hyperdx/api/build/x')` fails (no
-  extension, no workspace symlink in the function): `inlineApi.ts` uses literal
-  `.js` specifiers (so the file tracer includes the build and its deps) and a
-  traced-file fallback.
-- The CommonJS API `require()`s the ESM-only AI SDK (`ai`, `@ai-sdk/*`);
-  Vercel's runtime rejects that (`ERR_REQUIRE_ESM`). Set
-  `NODE_OPTIONS=--experimental-require-module`. Reproduce locally with
-  `node --no-experimental-require-module -e "require('./build/serverless.js')"`
-  after `yarn build:vercel`.
-- Env needed: `HDX_PREVIEW_INLINE_API`, `MONGO_URI` (+
-  `tlsCAFile=/tmp/mongo-ca.pem`), `MONGO_CA_PEM`, `MONGO_TTL_INDEXES=false`,
-  `EXPRESS_SESSION_SECRET`, `DISABLED_AUTH_METHODS=google,saml`, `CRON_SECRET`,
-  `INGEST_TOKEN`, `HOTDATA_*`, `FRONTEND_URL` (**required**: alert links are
-  built from it and the notification fails with `Invalid URL` otherwise),
-  `NODE_OPTIONS`.
-- Preview deployments are behind SSO. Use the project's protection-bypass secret
-  (`x-vercel-protection-bypass`) for scripted calls. `vercel curl` also works. A
-  stable name needs
-  `vercel alias set <deployment> clickstack-hotdata-staging.vercel.app` after
-  every deploy. Production has not been deployed.
-- The Python receiver has a 4.5 MB body limit and no process to batch in; each
-  request is a Hotdata publish.
-- `vercel logs --deployment <url> --json` works; logs lag by several seconds.
-- Deploys take about 5-6 minutes. Run them detached (`nohup ... &`) and poll;
-  foreground commands over about 9 minutes are killed.
+The Vercel deployment was dropped; Modal is the only supported host
+(`deploy/modal/README.md`). Lessons that still apply: the CommonJS API
+`require()`s the ESM-only AI SDK, so `NODE_OPTIONS=--experimental-require-module`
+is needed; `FRONTEND_URL` is required (alert links fail with `Invalid URL`
+otherwise); `inlineApi.ts` uses literal `.js` specifiers so the file tracer
+includes the API build.
 
 ## Alerts
 
-- The check runs only when `/api/cron/check-alerts` is called (Bearer
-  `CRON_SECRET`). Interval is the lookback window, not the run frequency. A new
+- The check runs only when the `check_alerts` Modal cron (or
+  `/api/cron/check-alerts` with Bearer `CRON_SECRET`) calls it. Interval is the lookback window, not the run frequency. A new
   alert has no history, so it first evaluates at the next window boundary after
   creation.
 - Verified end to end: alert on a saved search, evaluated on Hotdata, delivered
@@ -195,5 +171,5 @@ at the time of writing.
 - #31: the DumboDB container is live and embedding is gone; only the DoltHub
   backup (needs `dolt login` credentials in the container) remains, so retitle
   it.
-- Promote Vercel to production; an app-scoped DumboDB user (the API uses root
+- an app-scoped DumboDB user (the API uses root
   today); DoltHub backup of DumboDB; exponential histogram and summary ingest.

@@ -4,7 +4,6 @@
 // not specific querying/functionality logic
 // please move app-specific functions elsewhere in the app
 // ================================
-import { useMemo } from 'react';
 import {
   chSql,
   ClickhouseClientOptions,
@@ -86,20 +85,16 @@ export const useClickhouseClient = (
     options.attribution,
   );
 
-  const { data: connections } = useConnections();
-  const hotdataConnectionIds = useMemo(
-    () =>
-      new Set(
-        (connections ?? []).filter(c => c.backend === 'hotdata').map(c => c.id),
-      ),
-    [connections],
-  );
+  // Subscribes this hook to the connections fetch, which fills the shared
+  // Hotdata id set that getClickhouseClient reads. Passing a set built here
+  // would be empty until connections load, and clients captured by in-flight
+  // queries would keep sending Hotdata queries to the ClickHouse proxy.
+  useConnections();
 
   return getClickhouseClient({
     ...options,
     queryTimeout,
     attribution,
-    hotdataConnectionIds,
   });
 };
 

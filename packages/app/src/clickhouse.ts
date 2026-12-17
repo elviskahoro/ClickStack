@@ -4,6 +4,7 @@
 // not specific querying/functionality logic
 // please move app-specific functions elsewhere in the app
 // ================================
+import { useMemo } from 'react';
 import {
   chSql,
   ClickhouseClientOptions,
@@ -14,10 +15,13 @@ import {
 } from '@hyperdx/common-utils/dist/clickhouse';
 import { ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse/browser';
 import { useQuery, UseQueryOptions } from '@tanstack/react-query';
-import { useMemo } from 'react';
 
 import { IS_LOCAL_MODE } from '@/config';
-import { getLocalConnections, useConnections } from '@/connection';
+import {
+  getLocalConnections,
+  hotdataConnectionIds as knownHotdataConnectionIds,
+  useConnections,
+} from '@/connection';
 import {
   useMetadataQueryAttribution,
   useQueryAttribution,
@@ -41,6 +45,10 @@ export const getClickhouseClient = (
     hotdataConnectionIds?: ReadonlySet<string>;
   },
 ): ClickhouseClient => {
+  options = {
+    hotdataConnectionIds: knownHotdataConnectionIds,
+    ...options,
+  };
   if (IS_LOCAL_MODE) {
     const localConnections = getLocalConnections();
     if (localConnections.length === 0) {

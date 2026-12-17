@@ -68,6 +68,17 @@ if (!config.IS_CI && config.FRONTEND_URL) {
   }
 }
 
+// Modal's front proxy terminates TLS but forwards X-Forwarded-Proto: http. With
+// a secure cookie (https FRONTEND_URL), express-session then refuses to set it
+// and login silently yields no session. FRONTEND_URL is https, so the public
+// request was https.
+if (sess.cookie.secure) {
+  app.use((req, _res, next) => {
+    req.headers['x-forwarded-proto'] = 'https';
+    next();
+  });
+}
+
 app.disable('x-powered-by');
 app.use(compression());
 app.use(express.json({ limit: '32mb', verify: captureProxyBody }));

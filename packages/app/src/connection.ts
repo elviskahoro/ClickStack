@@ -40,15 +40,29 @@ export function getLocalConnections(): Connection[] {
   return [];
 }
 
+// Shared, mutated in place: clients built outside React (the metadata
+// singleton, query functions) hold this set and must see connections that load
+// after they were created. Without it their Hotdata queries hit the ClickHouse
+// proxy and 404.
+export const hotdataConnectionIds = new Set<string>();
+
+function rememberHotdataConnections(connections: Connection[]): Connection[] {
+  hotdataConnectionIds.clear();
+  for (const c of connections) {
+    if (c.backend === 'hotdata') hotdataConnectionIds.add(c.id);
+  }
+  return connections;
+}
+
 export function useConnections() {
   return useQuery<Connection[]>({
     queryKey: ['connections'],
-    queryFn: () => {
+    queryFn: async () => {
       if (IS_LOCAL_MODE) {
         return getLocalConnections();
       }
 
-      return hdxServer('connections').json();
+      return rememberHotdataConnections(await hdxServer('connections').json());
     },
   });
 }

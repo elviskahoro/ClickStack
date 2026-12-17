@@ -83,5 +83,7 @@ describe('inferClickHouseType', () => {
     expect(t([['a']])).toBe('Array(String)');
     expect(t([null])).toBe('Nullable(String)');
     expect(t([], '__hdx_time_bucket')).toBe('DateTime64(9)');
+    expect(t([], 'count()')).toBe('UInt64');
+    expect(t([null], 'avg(Duration)')).toBe('Float64');
   });
 });

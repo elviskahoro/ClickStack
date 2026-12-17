@@ -62,9 +62,14 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 export function inferClickHouseType(values: unknown[], name?: string): string {
   const v = values.find(x => x != null);
   // An empty window has no values to infer from, but charts throw unless the
-  // time bucket column is a DateTime, which fails the whole chart.
+  // time bucket is a DateTime and a value column is numeric, which fails the
+  // whole chart. Fall back on what the column name says it is.
   if (v === undefined) {
-    return name === '__hdx_time_bucket' ? 'DateTime64(9)' : 'Nullable(String)';
+    if (name === '__hdx_time_bucket') return 'DateTime64(9)';
+    if (name && /^count\(/i.test(name)) return 'UInt64';
+    if (name && /^(sum|avg|min|max|quantile\w*)\(/i.test(name))
+      return 'Float64';
+    return 'Nullable(String)';
   }
   if (typeof v === 'boolean') return 'Bool';
   if (typeof v === 'number') {

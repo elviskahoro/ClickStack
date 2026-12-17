@@ -57,4 +57,6 @@ tasks:
     cache: false
     env:
       NOTIFICATION: ${{ init.notification }}
-    run: dagger run uv run ci/notification_log.py
+    run: |
+      echo "notification-log" > "$RWX_OTEL_SPAN/app.pipeline"
+      dagger run uv run ci/notification_log.py

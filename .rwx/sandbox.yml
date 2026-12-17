@@ -55,4 +55,6 @@ tasks:
   - key: sandbox
     use: [code, deps]
     docker: true
-    run: rwx-sandbox
+    run: |
+      echo "sandbox" > "$RWX_OTEL_SPAN/app.pipeline"
+      rwx-sandbox

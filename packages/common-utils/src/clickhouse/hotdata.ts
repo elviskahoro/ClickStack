@@ -59,9 +59,13 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
  * UI picks number, time and group-by columns from `meta[].type`. Infer a
  * ClickHouse type from the first non-null value in the column.
  */
-export function inferClickHouseType(values: unknown[]): string {
+export function inferClickHouseType(values: unknown[], name?: string): string {
   const v = values.find(x => x != null);
-  if (v === undefined) return 'Nullable(String)';
+  // An empty window has no values to infer from, but charts throw unless the
+  // time bucket column is a DateTime, which fails the whole chart.
+  if (v === undefined) {
+    return name === '__hdx_time_bucket' ? 'DateTime64(9)' : 'Nullable(String)';
+  }
   if (typeof v === 'boolean') return 'Bool';
   if (typeof v === 'number') {
     return values.every(x => x == null || Number.isInteger(x))
@@ -137,7 +141,10 @@ export class HotdataResultSet {
     if (f === 'JSONCompactEachRow') return rows as T;
     const meta = columns.map((name, i) => ({
       name,
-      type: inferClickHouseType(rows.map(r => r[i])),
+      type: inferClickHouseType(
+        rows.map(r => r[i]),
+        name,
+      ),
     }));
     const base = {
       meta,

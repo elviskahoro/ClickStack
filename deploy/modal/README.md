@@ -22,13 +22,14 @@ Telemetry still lives in Hotdata. Run everything from the repo root.
      `MONGO_INITDB_ROOT_PASSWORD`, `DUMBODB_TLS_CERT_KEY_PEM`, `DUMBODB_TLS_CA_PEM`
      (generate with `deploy/dumbodb/gen_pki.py`).
 2. `modal deploy deploy/modal/app.py` (needs a current client: `pip install -U modal`, Python 3.11+; older clients are rejected by the image builder). Then `modal run deploy/modal/app.py::dumbodb_address` prints `DUMBODB_ADDRESS=host:port`.
-3. Set `MONGO_URI` to that address (`tls=true&tlsCAFile=/tmp/mongo-ca.pem&authSource=admin`),
-   set `FRONTEND_URL` to the `web` URL, and redeploy.
+3. Set `MONGO_URI` with a literal `{ADDR}` placeholder instead of the host
+   (`mongodb://root:<pw>@{ADDR}/hyperdx?tls=true&tlsCAFile=/tmp/mongo-ca.pem&authSource=admin`).
+   DumboDB publishes its tunnel address to Dict `clickstack-dumbodb-address` on each start, and
+   `web` and the crons substitute it at startup. Set `FRONTEND_URL` to the `web` URL.
 
 ## Caveats
 
-- The DumboDB tunnel host and port are assigned by Modal and can change when the container restarts.
-  The certificate must cover that host (the Railway certificate from `gen_pki.py` does not cover `*.modal.host`; add it to the SANs, or connect with `tlsAllowInvalidHostnames=true`, which weakens TLS).
-  If this is a problem, keep DumboDB on Railway and point `MONGO_URI` at it; everything else works the same.
+- The DumboDB tunnel host and port change when the container restarts; a running `web` keeps the old address until it scales to zero or is redeployed.
+  `gen_pki.py` certificates cover `*.modal.host`.
 - Backups for DumboDB are still not set up (issue #31).
 - Tested on Modal (Dec 2026): image build, `web` (UI + API), `ingest` auth, both crons, and DumboDB over the TCP tunnel. Not tested: sending real telemetry to Hotdata, or alerts with real data.

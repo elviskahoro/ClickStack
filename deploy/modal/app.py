@@ -18,6 +18,19 @@ app = modal.App("clickstack")
 secret = modal.Secret.from_name("clickstack")
 dumbodb_secret = modal.Secret.from_name("clickstack-dumbodb")
 dumbodb_data = modal.Volume.from_name("clickstack-dumbodb-data", create_if_missing=True)
+# DumboDB publishes its tunnel host:port here on every start; MONGO_URI in the
+# secret carries a literal {ADDR} placeholder that resolve_env() fills in.
+address_dict = modal.Dict.from_name("clickstack-dumbodb-address", create_if_missing=True)
+
+
+def resolve_env() -> dict:
+    import os
+
+    env = dict(os.environ)
+    uri = env.get("MONGO_URI", "")
+    if "{ADDR}" in uri:
+        env["MONGO_URI"] = uri.replace("{ADDR}", address_dict["address"])
+    return env
 
 # Same build steps as vercel.json, with the API inlined into the Next server.
 node_image = (
@@ -64,6 +77,7 @@ def web():
     subprocess.Popen(
         ["yarn", "workspace", "@hyperdx/app", "next", "start", "-p", "3000", "-H", "0.0.0.0"],
         cwd="/repo",
+        env=resolve_env(),
     )
 
 
@@ -132,7 +146,8 @@ def _run_task(name: str) -> None:
               f".runServerlessTask('{name}').then(r=>{{console.log(r);process.exit(0)}},"
               "e=>{console.error(e);process.exit(1)})")
     # Capture output so the failure email carries Node's error, not just an exit code.
-    proc = subprocess.run(["node", "-e", script], cwd="/repo", capture_output=True, text=True)
+    proc = subprocess.run(["node", "-e", script], cwd="/repo", capture_output=True, text=True,
+                          env=resolve_env())
     print(proc.stdout, end="")
     if proc.returncode != 0:
         print(proc.stderr, end="")
@@ -168,6 +183,7 @@ class DumboDB:
         self.tunnel_cm = modal.forward(27017, unencrypted=True)
         tunnel = self.tunnel_cm.__enter__()
         self.address = "%s:%s" % tunnel.tcp_socket
+        address_dict["address"] = self.address
         self.proc = subprocess.Popen(["/usr/local/bin/clickstack-dumbodb-entrypoint.sh"])
         time.sleep(3)
         if self.proc.poll() is not None:

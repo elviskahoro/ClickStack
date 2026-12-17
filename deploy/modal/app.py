@@ -45,7 +45,7 @@ node_image = (
         "yarn workspace @hyperdx/api build:vercel",
         "HDX_PREVIEW_INLINE_API=true yarn workspace @hyperdx/app build",
     )
-    .env({"HDX_PREVIEW_INLINE_API": "true", "NODE_ENV": "production",
+    .env({"HDX_PREVIEW_INLINE_API": "true", "HDX_FORCE_HTTPS_PROTO": "true", "NODE_ENV": "production",
           "NODE_OPTIONS": "--experimental-require-module"})
 )
 
@@ -74,11 +74,29 @@ dumbodb_image = (
 @modal.web_server(3000, startup_timeout=120)
 def web():
     """Next.js app + inlined Express API (UI, /api/*)."""
+    import os
+    import threading
+    import time
+
+    started_with = address_dict["address"]
     subprocess.Popen(
         ["yarn", "workspace", "@hyperdx/app", "next", "start", "-p", "3000", "-H", "0.0.0.0"],
         cwd="/repo",
         env=resolve_env(),
     )
+
+    def recycle_on_address_change():
+        # DumboDB's tunnel moves when it restarts; exit so the next request
+        # starts a container with the new address.
+        while True:
+            time.sleep(15)
+            try:
+                if address_dict["address"] != started_with:
+                    os._exit(1)
+            except Exception:
+                pass
+
+    threading.Thread(target=recycle_on_address_change, daemon=True).start()
 
 
 @app.function(image=ingest_image, secrets=[secret], scaledown_window=60)

@@ -60,6 +60,14 @@ const sess: session.SessionOptions & { cookie: session.CookieOptions } = {
 };
 
 app.set('trust proxy', 1);
+// Some hosts (Modal) terminate TLS but forward x-forwarded-proto: http, so
+// express-session never sends a Secure cookie and login silently fails.
+if (process.env.HDX_FORCE_HTTPS_PROTO === 'true') {
+  app.use((req, _res, next) => {
+    req.headers['x-forwarded-proto'] = 'https';
+    next();
+  });
+}
 if (!config.IS_CI && config.FRONTEND_URL) {
   const feUrl = new URL(config.FRONTEND_URL);
   sess.cookie.domain = feUrl.hostname;

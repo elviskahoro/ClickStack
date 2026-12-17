@@ -21,46 +21,64 @@
  * any code that spawns long-lived timers/intervals — Vercel functions are
  * killed shortly after the response is sent.
  */
-import type { IncomingMessage, ServerResponse } from 'http';
+import type { IncomingMessage, ServerResponse } from "http";
 
 // Must stay first: it writes the Mongo CA file before api-app connects.
-import './mongoCa';
-import { serializeError } from 'serialize-error';
+import "./mongoCa";
+import { serializeError } from "serialize-error";
 
-import app from './api-app';
-import * as config from './config';
-import { connectDB } from './models';
-import logger from './utils/logger';
-import { verifySessionSecret } from './utils/sessionSecret';
+import app from "./api-app";
+import * as config from "./config";
+import { getAllTeams } from "./controllers/team";
+import { connectDB } from "./models";
+import { setupTeamDefaults } from "./setupDefaults";
+import logger from "./utils/logger";
+import { verifySessionSecret } from "./utils/sessionSecret";
 
 // Guard against misconfigured Vercel previews. The serverless entrypoint only
 // supports the `api` app type — OPAMP runs as its own long-lived server and
 // has no place in a stateless preview function.
-if (config.APP_TYPE !== 'api') {
+if (config.APP_TYPE !== "api") {
   throw new Error(
     `Serverless API entrypoint requires APP_TYPE=api (received: ${config.APP_TYPE}). OPAMP and other app types are not supported in preview deployments.`,
   );
 }
 
-const DEFAULT_STRIP_PREFIX = '/api';
+const DEFAULT_STRIP_PREFIX = "/api";
 
 const stripPrefix =
   process.env.HDX_INLINE_API_STRIP_PREFIX ?? DEFAULT_STRIP_PREFIX;
 
 let dbReady: Promise<void> | null = null;
 
+// DEFAULT_CONNECTIONS/DEFAULT_SOURCES normally apply only at registration; this
+// also covers a team registered before they were set. It is a no-op once the
+// team has connections and sources.
+async function seedExistingTeams(): Promise<void> {
+  if (!config.DEFAULT_CONNECTIONS && !config.DEFAULT_SOURCES) return;
+  try {
+    for (const team of await getAllTeams(["_id"])) {
+      await setupTeamDefaults(team._id.toString());
+    }
+  } catch (err) {
+    logger.error({ err: serializeError(err) }, "Seeding team defaults failed");
+  }
+}
+
 function ensureDb(): Promise<void> {
   if (dbReady == null) {
-    dbReady = connectDB().catch(err => {
-      // Reset the cache so the next invocation re-attempts the connection
-      // rather than permanently rejecting with a stale error.
-      dbReady = null;
-      logger.error(
-        { err: serializeError(err) },
-        'Serverless API failed to connect to MongoDB',
-      );
-      throw err;
-    });
+    dbReady = connectDB()
+      .then(seedExistingTeams)
+      .catch((err) => {
+        // Reset the cache so the next invocation re-attempts the connection
+        // rather than permanently rejecting with a stale error.
+        dbReady = null;
+        logger.error(
+          { err: serializeError(err) },
+          "Serverless API failed to connect to MongoDB",
+        );
+        throw err;
+      });
   }
   return dbReady;
 }
@@ -68,7 +86,7 @@ function ensureDb(): Promise<void> {
 function rewriteUrl(req: IncomingMessage): void {
   if (!stripPrefix || !req.url) return;
   if (req.url === stripPrefix) {
-    req.url = '/';
+    req.url = "/";
     return;
   }
   if (req.url.startsWith(`${stripPrefix}/`)) {
@@ -86,8 +104,8 @@ export async function serverlessHandler(
   } catch {
     if (!res.headersSent) {
       res.statusCode = 503;
-      res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ error: 'Database unavailable' }));
+      res.setHeader("Content-Type", "application/json");
+      res.end(JSON.stringify({ error: "Database unavailable" }));
     }
     return;
   }

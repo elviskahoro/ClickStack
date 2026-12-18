@@ -177,19 +177,20 @@ def _run_task(name: str) -> None:
               "e=>{console.error(e);process.exit(1)})")
     import time
 
-    transient = ("MongoNetworkError", "ECONNRESET", "ECONNREFUSED")
-    backoff = (5, 15)
-    for attempt in range(len(backoff) + 1):
-        # Re-resolve each attempt: a DumboDB restart moves the tunnel address.
+    attempts, backoff_s = 4, 15
+    transient = ("MongooseServerSelectionError", "MongoNetworkError", "ECONNRESET")
+    for attempt in range(1, attempts + 1):
+        # Re-resolve each attempt: a DumboDB restart publishes a new tunnel address.
         # Capture output so the failure email carries Node's error, not just an exit code.
-        proc = subprocess.run(["node", "-e", script], cwd="/repo", capture_output=True, text=True,
-                              env=resolve_env())
+        proc = subprocess.run(["node", "-e", script], cwd="/repo", capture_output=True,
+                              text=True, env=resolve_env())
         print(proc.stdout, end="")
         if proc.returncode == 0:
             return
         print(proc.stderr, end="")
-        if attempt < len(backoff) and any(t in proc.stderr for t in transient):
-            time.sleep(backoff[attempt])
+        # DumboDB's tunnel is refused or reset while it restarts (deploys); retry only that.
+        if attempt < attempts and any(t in proc.stderr for t in transient):
+            time.sleep(backoff_s)
             continue
         tail = proc.stderr.strip()[-2000:]
         raise RuntimeError(f"{name} exited {proc.returncode}: {tail}")

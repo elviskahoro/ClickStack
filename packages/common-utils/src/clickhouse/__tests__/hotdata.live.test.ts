@@ -1,4 +1,5 @@
 import { Metadata, MetadataCache } from '../../core/metadata';
+import { ChartConfigWithOptDateRange } from '../../types';
 import { HotdataClient } from '../hotdata';
 
 const live = process.env.HOTDATA_LIVE ? describe : describe.skip;
@@ -23,7 +24,7 @@ live('HotdataClient live', () => {
         ],
         granularity: '1 hour',
         groupBy: 'ServiceName',
-      } as any,
+      } as ChartConfigWithOptDateRange,
       metadata,
       querySettings: undefined,
     });

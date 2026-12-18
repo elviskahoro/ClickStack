@@ -4,7 +4,8 @@
     ".": {
       "entry": [
         "scripts/__tests__/*.test.mjs",
-        "scripts/ci/__tests__/*.test.mjs"
+        "scripts/ci/__tests__/*.test.mjs",
+        "bombadil/specification.ts"
       ]
     },
     "packages/app": {
@@ -53,6 +54,7 @@
   ],
   "ignoreBinaries": ["make", "migrate", "stryker"],
   "ignoreDependencies": [
+    "@antithesishq/bombadil",
     "@dotenvx/dotenvx",
     "concurrently",
     "dotenv",

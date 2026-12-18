@@ -1,9 +1,13 @@
-# Deploys deploy/modal/app.py to Modal then smoke-checks the web and
-# ingest URLs. Dispatch-only until the RWX GitHub app can run push workflows here
-# (see deploy/modal/README.md). Manual: rwx run .rwx/modal-deploy.yml --wait
+# Deploys deploy/modal/app.py to Modal on every push to main, then smoke-checks
+# the web and ingest URLs. Manual: rwx run .rwx/modal-deploy.yml --wait
 # Secrets: RWX vault `clickstack-modal` (MODAL_TOKEN_ID, MODAL_TOKEN_SECRET): locked, readable from main
-# (push runs need a locked vault; unlocked vaults are CLI-only)
+# (push runs need a locked vault with "Allow public repositories" on, since this repo is public)
 on:
+  github:
+    push:
+      init:
+        commit-sha: ${{ event.git.sha }}
+      if: ${{ event.git.branch == 'main' }}
   cli:
     init:
       commit-sha: ${{ event.git.sha }}

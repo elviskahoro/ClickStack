@@ -45,20 +45,18 @@ Run everything from the repo root.
   `X-Forwarded-Proto: http`, so the API treats the request as https itself
   (`api-app.ts`); without that the secure session cookie is dropped and login
   yields no session.
-- Deploys: `.github/workflows/modal-deploy.yml` runs
-  `modal deploy deploy/modal/app.py` on pushes to `main` that touch
-  `deploy/modal/**`, `packages/{api,app,common-utils,hotdata-ingest}/**` or the
-  workflow, and on manual dispatch (a build takes 5-7 minutes). Runs queue and
-  never cancel. It then GETs `<web>/api/health` and the ingest URL for ~2
-  minutes (retrying, since the first request can 500 while the old `web`
-  container exits). Required repo secrets: `MODAL_TOKEN_ID`,
-  `MODAL_TOKEN_SECRET`. The `*.modal.run` URLs are hardcoded in the workflow
-  `env`. `.rwx/modal-deploy.yml` does the same on demand
-  (`rwx run .rwx/modal-deploy.yml --wait`, vault `clickstack-modal`, now locked
-  to `main` plus your user for CLI runs). Its push trigger is off: RWX push
-  runs on this repo have no `github` context and are denied the vault, which
-  points at the RWX GitHub App not covering this repo.
-  Manual deploy: `pip install -U modal`, set the same two variables,
+- Deploys: `.rwx/modal-deploy.yml` runs `modal deploy deploy/modal/app.py` on
+  every push to `main` and on demand (`rwx run .rwx/modal-deploy.yml --wait`;
+  a build takes 5-7 minutes). Deploys queue and never cancel. It then GETs
+  `<web>/api/health` and the ingest URL for ~2 minutes (retrying, since the
+  first request can 500 while the old `web` container exits). Credentials live
+  in the RWX vault `clickstack-modal` (`MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET`).
+  The vault is locked to `main` and has **Allow public repositories** on,
+  which push runs need because this repo is public (otherwise they fail with
+  "vault is locked"). The `*.modal.run` URLs are hardcoded in the workflow
+  `env`. `.github/workflows/modal-deploy.yml` is a manual fallback
+  (`workflow_dispatch`, repo secrets of the same names). Manual deploy:
+  `pip install -U modal`, set the same two variables,
   `modal deploy deploy/modal/app.py`.
 - The post-deploy 500 is not fixed in code: the watchdog's `os._exit(0)` is what
   ends the stale container, and draining it gracefully would need Modal-side

@@ -6,6 +6,7 @@ jest.mock('@opentelemetry/api', () => ({
   trace: {
     getActiveSpan: () => ({
       setAttribute: (key: string, value: unknown) => {
+        // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
         mockSpanAttrs[key] = value;
       },
     }),
@@ -14,6 +15,7 @@ jest.mock('@opentelemetry/api', () => ({
 jest.mock('@/utils/instrumentation', () => ({
   getCounter: (name: string) => ({
     add: (...args: unknown[]) => {
+      // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
       (mockCounterAdds[name] ??= []).push(args);
     },
   }),
@@ -32,7 +34,9 @@ const STATUS_REPORTS = 'hyperdx.opamp.agent_status_reports';
 const uid = (name: string) => Buffer.from(`test-${name}`);
 
 const reset = () => {
+  // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
   for (const k of Object.keys(mockSpanAttrs)) delete mockSpanAttrs[k];
+  // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
   for (const k of Object.keys(mockCounterAdds)) delete mockCounterAdds[k];
 };
 
@@ -47,6 +51,7 @@ describe('AgentService.processAgentStatus', () => {
     });
     expect(mockSpanAttrs['opamp.agent.is_new']).toBe(true);
     expect(mockSpanAttrs['opamp.agent.sequence_gap']).toBeUndefined();
+    // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
     expect(mockCounterAdds[STATUS_REPORTS]).toContainEqual([
       1,
       { status: 'new' },
@@ -92,6 +97,7 @@ describe('AgentService.processAgentStatus', () => {
       remoteConfigStatus: { status: 1 },
     });
     // The repeated APPLIED heartbeat must not add a third data point.
+    // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
     expect(mockCounterAdds[APPLICATIONS]).toEqual([
       [1, { status: 'APPLYING' }],
       [1, { status: 'APPLIED' }],
@@ -111,10 +117,12 @@ describe('AgentService.processAgentStatus', () => {
       capabilities: 1,
       remoteConfigStatus: { status: 99 },
     });
+    // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
     expect(mockCounterAdds[APPLICATIONS]).toContainEqual([
       1,
       { status: 'UNSET' },
     ]);
+    // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
     expect(mockCounterAdds[APPLICATIONS]).toContainEqual([
       1,
       { status: 'unknown' },

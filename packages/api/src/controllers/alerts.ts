@@ -322,12 +322,14 @@ export const makeAlert = (
 
     // Log alerts
     savedSearch: isSavedSearch
-      ? ((alert.savedSearchId ?? null) as unknown as ObjectId)
+      ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
+        ((alert.savedSearchId ?? null) as unknown as ObjectId)
       : null,
     groupBy: isSavedSearch ? (alert.groupBy ?? null) : null,
     // Tile alerts
     dashboard: isTile
-      ? ((alert.dashboardId ?? null) as unknown as ObjectId)
+      ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
+        ((alert.dashboardId ?? null) as unknown as ObjectId)
       : null,
     tileId: isTile ? (alert.tileId ?? null) : null,
 

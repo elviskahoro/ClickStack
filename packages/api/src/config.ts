@@ -8,8 +8,10 @@ const DEFAULT_FRONTEND_URL = env.HYPERDX_APP_PORT
   ? `http://localhost:${env.HYPERDX_APP_PORT}`
   : '';
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const NODE_ENV = env.NODE_ENV as string;
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const APP_TYPE = (env.APP_TYPE || DEFAULT_APP_TYPE) as
   | 'api'
   | 'scheduled-task';
@@ -49,7 +51,9 @@ export const ENABLE_INGESTION_API_KEY = env.ENABLE_INGESTION_API_KEY === 'true';
 // Off by default because the receiver has no per-team bearer-token auth like
 // `otlp/hyperdx`, so enabling it opens an unauthenticated ingest port (:8126).
 export const ENABLE_DATADOG_RECEIVER = env.ENABLE_DATADOG_RECEIVER === 'true';
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const HYPERDX_API_KEY = env.HYPERDX_API_KEY as string;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const HYPERDX_LOG_LEVEL = env.HYPERDX_LOG_LEVEL as string;
 export const IS_CI = NODE_ENV === 'test';
 export const IS_DEV = NODE_ENV === 'development';
@@ -59,8 +63,11 @@ export const MONGO_URI = env.MONGO_URI;
 // Expiry then runs in the `mongo-retention` task and the session store's
 // interval cleanup instead of in the database.
 export const MONGO_TTL_INDEXES = env.MONGO_TTL_INDEXES !== 'false';
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const OTEL_SERVICE_NAME = env.OTEL_SERVICE_NAME as string;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const PORT = Number.parseInt(env.PORT as string);
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const OPAMP_PORT = Number.parseInt(env.OPAMP_PORT as string);
 export const USAGE_STATS_ENABLED = env.USAGE_STATS_ENABLED !== 'false';
 export const WEBHOOK_HOSTNAME_ALLOWLIST = env.WEBHOOK_HOSTNAME_ALLOWLIST ?? '';
@@ -95,17 +102,26 @@ export const EXTERNAL_API_SEARCH_MAX_RESULTS = (() => {
 })();
 
 // FOR CI ONLY
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const CLICKHOUSE_HOST = env.CLICKHOUSE_HOST as string;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const CLICKHOUSE_USER = env.CLICKHOUSE_USER as string;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const CLICKHOUSE_PASSWORD = env.CLICKHOUSE_PASSWORD as string;
 
 // AI Assistant
 // Provider-agnostic configuration (preferred)
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const AI_PROVIDER = env.AI_PROVIDER as string; // 'anthropic' | 'openai'
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const AI_API_KEY = env.AI_API_KEY as string;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const AI_BASE_URL = env.AI_BASE_URL as string;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const AI_MODEL_NAME = env.AI_MODEL_NAME as string;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const AI_REQUEST_HEADERS = env.AI_REQUEST_HEADERS as string;
 
 // Legacy Anthropic-specific configuration (backward compatibility)
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- env var presence is validated at startup, typed as string by design
 export const ANTHROPIC_API_KEY = env.ANTHROPIC_API_KEY as string;

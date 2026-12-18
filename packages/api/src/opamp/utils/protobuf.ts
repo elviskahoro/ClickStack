@@ -81,6 +81,7 @@ export function createRemoteConfig(
     const configMap: { [key: string]: any } = {};
 
     configFiles.forEach((content, filename) => {
+      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
       configMap[filename] = {
         body: content,
         contentType: configType,

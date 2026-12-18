@@ -749,6 +749,7 @@ export const renderAlertTemplate = async ({
         eventId,
         // Enriched fields, exposed to Generic/incident.io body templates.
         alertId: alert.id ?? '',
+        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
         status: ALERT_STATUS_BY_STATE[state],
         alertType: alert.source ? ALERT_TYPE_BY_SOURCE[alert.source] : '',
         comparator: COMPARATOR_BY_THRESHOLD_TYPE[alert.thresholdType],

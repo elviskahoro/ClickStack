@@ -117,6 +117,7 @@ export function registerSaveAlert({
         channels: input.channels ?? (input.channel ? [input.channel] : []),
         interval: input.interval,
         threshold: input.threshold,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
         thresholdType: input.thresholdType as AlertThresholdType,
         thresholdMax: input.thresholdMax,
         scheduleOffsetMinutes: input.scheduleOffsetMinutes,
@@ -192,6 +193,7 @@ export function registerSaveAlert({
       // ── Create new alert ──
       const created = await createAlert(
         mongoTeamId,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
         alertInput as Parameters<typeof createAlert>[1],
         mongoUserId,
         refs,

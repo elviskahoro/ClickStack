@@ -421,6 +421,7 @@ router.post(
       return res.json({ data: result.data, rows: result.data.length });
     } catch (err) {
       if (err instanceof ClickHouseQueryError) {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
         const chType = ((err.cause as Record<string, unknown> | undefined)
           ?.type ?? 'UNKNOWN') as string;
         const safeMsg =
@@ -436,7 +437,8 @@ router.post(
 
       const rawCode =
         err != null && typeof err === 'object'
-          ? (err as Record<string, unknown>).statusCode
+          ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
+            (err as Record<string, unknown>).statusCode
           : undefined;
       const statusCode =
         typeof rawCode === 'number' && rawCode >= 400 && rawCode <= 599

@@ -186,6 +186,7 @@ export function observeUpstreamResponse(
   state.upstreamStatus = proxyRes.statusCode;
   const headerCode = Number(proxyRes.headers['x-clickhouse-exception-code']);
   state.headerErrorCode = Number.isFinite(headerCode) ? headerCode : undefined;
+  // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
   const tag = proxyRes.headers[EXCEPTION_TAG_HEADER_NAME];
   state.exceptionTag = typeof tag === 'string' ? tag : undefined;
 

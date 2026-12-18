@@ -70,6 +70,7 @@ function pickRepresentativeMetricTable(
   metricTables: MetricTable,
 ): { kind: QueryableMetricKind; tableName: string } | undefined {
   for (const kind of QUERYABLE_METRIC_KINDS) {
+    // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
     const tableName = metricTables[kind];
     if (tableName) {
       return { kind, tableName };
@@ -267,6 +268,7 @@ async function describeSourceSchema(
   const metricKinds =
     source.kind === SourceKind.Metric
       ? DISCOVERABLE_METRIC_KINDS.flatMap(kind => {
+          // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
           const kindTableName = source.metricTables[kind];
           return kindTableName ? [{ kind, kindTableName }] : [];
         })
@@ -369,6 +371,7 @@ async function describeSourceSchema(
       });
       for (const { key, value } of results) {
         if (value.length > 0) {
+          // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
           lowCardinalityValues[key] = value.map(v => v.toString());
         }
       }
@@ -418,6 +421,7 @@ async function describeSourceSchema(
       });
       for (const { key, value } of results) {
         if (value.length > 0) {
+          // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
           mapAttributeValues[key] = value.map(v => v.toString());
         }
       }
@@ -466,6 +470,7 @@ async function describeSourceSchema(
           // empty result after the abort may just be a cut-short lookback.
           if (samples.length > 0 || !signal.aborted) sampledKinds++;
           if (samples.length > 0) {
+            // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
             metricNames[kind] = samples;
             meta.metricNames = metricNames;
           }

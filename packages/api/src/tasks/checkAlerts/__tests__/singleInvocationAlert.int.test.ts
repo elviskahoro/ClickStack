@@ -226,6 +226,7 @@ describe('Single Invocation Alert Test', () => {
     expect(slack.postMessageToWebhook).toHaveBeenCalledTimes(1);
 
     // Get the actual call to inspect it
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
     const webhookCall = (slack.postMessageToWebhook as jest.Mock).mock.calls[0];
     expect(webhookCall[0]).toBe('https://hooks.slack.com/services/test123');
 
@@ -826,6 +827,7 @@ describe('Single Invocation Alert Test', () => {
           SeverityText: { name: 'SeverityText', type: 'String' },
           Body: { name: 'Body', type: 'String' },
         };
+        // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
         return Promise.resolve(columnMap[column]);
       }),
     };

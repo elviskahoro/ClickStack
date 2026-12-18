@@ -140,6 +140,7 @@ export async function runSearchConfig({
     dateRange: [startDate, endDate],
   });
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
   const chartConfig: ChartConfigWithDateRange = {
     ...searchBase,
     connection: source.connection.toString(),
@@ -164,6 +165,7 @@ export async function runSearchConfig({
 
   return {
     isError: false,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
     data: (result as { data: unknown[] }).data as Record<string, unknown>[],
   };
 }

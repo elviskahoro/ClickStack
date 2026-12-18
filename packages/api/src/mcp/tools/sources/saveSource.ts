@@ -72,6 +72,7 @@ export function registerSaveSource({
             .join('; '),
         );
       }
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
       const sourceData = parsed.data as Parameters<typeof createSource>[1];
 
       const correlatedIdError = await validateCorrelatedSourceIds(
@@ -131,6 +132,7 @@ async function validateCorrelatedSourceIds(
   selfId: string | undefined,
 ): Promise<string | null> {
   for (const field of CORRELATED_SOURCE_ID_FIELDS) {
+    // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
     const value = parsed[field];
     if (typeof value !== 'string' || value.length === 0) continue;
     if (selfId != null && value === selfId) continue;
@@ -152,6 +154,7 @@ function sourceResult(
         type: 'text' as const,
         text: JSON.stringify(
           {
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
             ...(source?.toJSON({ getters: true }) as Record<string, unknown>),
             ...(frontendUrl ? { url: `${frontendUrl}/team#sources` } : {}),
           },

@@ -3564,6 +3564,7 @@ router.post('/validate', async (req, res, next) => {
     // only reads sourceId/config — the cast is safe for a no-persist call.
     const validationError = await validateDashboardTiles({
       teamId: teamId.toString(),
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
       tiles: tiles as ExternalDashboardTileWithId[],
       filters,
       containers: containers ?? [],

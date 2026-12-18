@@ -22,6 +22,7 @@ export const ALERT_HISTORY_QUERY_CONCURRENCY = 20;
 
 /** Alert evaluation interval in milliseconds. */
 const intervalToMs = (interval: AlertInterval): number =>
+  // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
   ALERT_INTERVAL_TO_MINUTES[interval] * 60 * 1000;
 
 type GroupedAlertHistory = {
@@ -271,6 +272,7 @@ function mapStructuredWindow(window: StructuredWindow): AlertEvaluationEntry {
             )
           : undefined;
       return {
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
         group: r.group as string,
         state: r.state,
         counts: r.counts ?? 0,

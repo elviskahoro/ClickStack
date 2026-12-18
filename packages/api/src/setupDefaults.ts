@@ -186,7 +186,9 @@ export async function setupTeamDefaults(teamId: string) {
     // Second pass: update sources with references to other sources
     for (const sourceName in createdSources) {
       try {
+        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
         const sourceConfig = sourceConfigsByName[sourceName];
+        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
         const createdSource = createdSources[sourceName];
 
         // Check if this source has any reference fields that need to be updated

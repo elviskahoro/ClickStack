@@ -1483,6 +1483,7 @@ export const externalWebhookCreateSchema = z
       return;
     }
     for (const field of SLACK_UNSUPPORTED_FIELDS) {
+      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
       if (val[field] !== undefined) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

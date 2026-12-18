@@ -55,6 +55,7 @@ export function convertExternalAlertChartConfigToInternal(
   // The converter never emits a PromQL variant or an embedded `alert` for the
   // display types the alert schema admits, so dropping `alert` yields a valid
   // AlertChartConfig.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
   const internal = omit(config, ['alert']) as AlertChartConfig;
   if (!external.name) {
     // Synthetic-tile artifact: the converter wrote name: ''.
@@ -233,6 +234,7 @@ function isRepresentableExternally(
   // so it cannot drift when the external dialect gains fields.
   const representableKeys = new Set(
     Object.keys(memberSchema.shape).map(
+      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
       key => EXTERNAL_TO_INTERNAL_KEY[key] ?? key,
     ),
   );
@@ -332,6 +334,7 @@ export function convertAlertChartConfigToExternal(
     !(EXTERNAL_ALERT_DISPLAY_TYPES as readonly DisplayType[]).includes(
       displayType,
     ) ||
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
     !isRepresentableExternally(config, displayType as ExternalAlertDisplayType)
   ) {
     logger.warn(

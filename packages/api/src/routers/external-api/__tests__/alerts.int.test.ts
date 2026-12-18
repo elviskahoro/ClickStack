@@ -49,6 +49,7 @@ describe('External API Alerts', () => {
 
   // Helper to make authenticated requests
   const authRequest = (method, url) => {
+    // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
     return agent[method](url).set('Authorization', `Bearer ${user?.accessKey}`);
   };
 

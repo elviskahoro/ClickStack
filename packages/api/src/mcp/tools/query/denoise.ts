@@ -232,6 +232,7 @@ export async function denoiseSearchResults(
     { masked: true },
   );
   const filteredRows = rows.filter(row => {
+    // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
     const bodyValue = row[bodyColumnKey];
     if (bodyValue == null) return true; // Keep rows with no body
     return !isNoisy(String(bodyValue));

@@ -942,6 +942,7 @@ describe('MCP Query Tools', () => {
         // Patterns should be sorted by estimatedCount descending
         for (let i = 1; i < patterns.length; i++) {
           expect(patterns[i - 1].estimatedCount).toBeGreaterThanOrEqual(
+            // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
             patterns[i].estimatedCount,
           );
         }

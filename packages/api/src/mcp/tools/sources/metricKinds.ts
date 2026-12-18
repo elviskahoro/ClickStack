@@ -86,8 +86,10 @@ export function sanitizeMetricTables(
   const source = metricTables as Record<string, unknown>;
   const out: Record<string, string> = {};
   for (const kind of ALLOWED_METRIC_TABLE_KINDS) {
+    // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
     const value = source[kind];
     if (typeof value === 'string' && value.length > 0) {
+      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
       out[kind] = value;
     }
   }

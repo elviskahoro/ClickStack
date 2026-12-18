@@ -44,6 +44,7 @@ describe('External API v2 Connections', () => {
     method: 'get' | 'post' | 'put' | 'delete',
     url: string,
   ) => {
+    // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
     return agent[method](url).set('Authorization', `Bearer ${user?.accessKey}`);
   };
 

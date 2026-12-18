@@ -189,6 +189,7 @@ async function createDashboard({
   }
 
   const { tiles, filters, containers: parsedContainers } = parsed.data;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
   const tilesWithId = tiles as ExternalDashboardTileWithId[];
 
   const sqlFilterSourceError = getRawSqlMissingSourceError(tilesWithId);
@@ -301,6 +302,7 @@ async function updateDashboard({
   }
 
   const { tiles, filters, containers: parsedContainers } = parsed.data;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
   const tilesWithId = tiles as ExternalDashboardTileWithId[];
 
   const sqlFilterSourceError = getRawSqlMissingSourceError(tilesWithId);

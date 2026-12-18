@@ -534,6 +534,7 @@ function stripMongooseId(value: unknown): unknown {
   if (value == null || typeof value !== 'object' || Array.isArray(value)) {
     return value;
   }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
   const { _id, ...rest } = value as Record<string, unknown>;
   void _id;
   return rest;
@@ -568,6 +569,7 @@ export function extractSourceConfig(
         return from.tableName;
       case 'metricTables':
         return sanitizeMetricTables(
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
           source.metricTables as Record<string, unknown> | undefined,
         );
       case 'metadataMaterializedViews':
@@ -577,6 +579,7 @@ export function extractSourceConfig(
           ? source.materializedViews.map(stripMongooseId)
           : source.materializedViews;
       default:
+        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
         return source[key];
     }
   };

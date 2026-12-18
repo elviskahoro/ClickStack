@@ -29,5 +29,6 @@ export function sendJson<TResponse>(
   res: express.Response<TResponse>,
   data: PreSerialized<TResponse>,
 ): void {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
   res.json(data as unknown as TResponse);
 }

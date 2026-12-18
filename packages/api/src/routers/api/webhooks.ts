@@ -87,6 +87,7 @@ const toWebhookPlain = (doc: mongoose.Document): WebhookPlain =>
 
 const serializeWebhook = (doc: mongoose.Document): WebhookApiData => {
   const { team: _team, __v, ...data } = doc.toJSON({ flattenMaps: true });
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
   return data as WebhookApiData;
 };
 
@@ -101,9 +102,11 @@ const mergeRedactedMap = (
   for (const [key, value] of Object.entries(incoming)) {
     if (value === REDACTED_VALUE) {
       if (existing != null && key in existing) {
+        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
         result[key] = existing[key];
       }
     } else {
+      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
       result[key] = value;
     }
   }

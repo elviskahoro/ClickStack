@@ -15,6 +15,7 @@ const mockTracer = {
     _optionsOrFn: unknown,
     maybeFn?: (span: typeof mockSpan) => Promise<unknown>,
   ) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
     const fn = (
       typeof _optionsOrFn === 'function' ? _optionsOrFn : maybeFn
     ) as (span: typeof mockSpan) => Promise<unknown>;

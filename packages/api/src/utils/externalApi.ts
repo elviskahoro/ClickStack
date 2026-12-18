@@ -41,7 +41,9 @@ import {
 const pickIfTruthy = <T, K extends keyof T>(obj: T, keys: K[]): Partial<T> => {
   const result: Partial<T> = {};
   for (const key of keys) {
+    // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
     if (obj[key]) {
+      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
       result[key] = obj[key];
     }
   }

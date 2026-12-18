@@ -75,6 +75,7 @@ export function updateConnection(
   if (unsetFields.length > 0) {
     updateOperation.$unset = unsetFields.reduce(
       (acc, field) => {
+        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
         acc[field] = '';
         return acc;
       },

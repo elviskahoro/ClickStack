@@ -20,6 +20,7 @@ type BodyParserError = {
 };
 
 const bodyParserErrorType = (err: unknown): string | undefined => {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
   const type = (err as BodyParserError)?.type;
   return typeof type === 'string' ? type : undefined;
 };
@@ -72,6 +73,7 @@ export const appErrorHandler = (
     if (parserErrorType) {
       activeSpan.setAttribute('http.request_error.type', parserErrorType);
     }
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
     const { received, expected } = err as BodyParserError;
     if (clientDisconnect && typeof received === 'number') {
       activeSpan.setAttribute('http.request.received_bytes', received);
@@ -82,6 +84,7 @@ export const appErrorHandler = (
   }
 
   if (clientDisconnect) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
     const { received, expected } = err as BodyParserError;
     logger.debug(
       { err, received, expected },

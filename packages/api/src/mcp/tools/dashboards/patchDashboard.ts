@@ -136,6 +136,7 @@ export function registerPatchDashboard({
         // Read the existing tile's layout and container refs from the
         // persisted internal format so fallback values are accurate
         // regardless of the external converter's self-healing logic.
+        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
         const existingInternalTile = internalTiles[existingIdx] as {
           id: string;
           x?: number;
@@ -153,6 +154,7 @@ export function registerPatchDashboard({
         // Coerce legacy empty-string containerId/tabId to undefined so
         // they don't trip the container-ref validator (mirrors the
         // self-heal in convertTileToExternalChart).
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
         const incoming = inputTile as Partial<ExternalDashboardTileWithId>;
         const existingContainerId =
           existingInternalTile.containerId || undefined;

@@ -95,6 +95,7 @@ router.post(
         return res.status(409).json({ error: 'teamAlreadyExists' });
       }
 
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
       (User as any).register(
         new User({ email }),
         password,
@@ -179,6 +180,7 @@ router.post('/team/setup/:token', async (req, res, next) => {
       return res.status(401).send('Invalid token');
     }
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
     (User as any).register(
       new User({
         email: teamInvite.email,

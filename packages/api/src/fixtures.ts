@@ -236,6 +236,7 @@ export const getLoggedInAgent = async (
     .expect(200);
 
   const user = await findUserByEmail(creds.email);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
   const team = await getTeam(user?.team as any);
 
   if (team === null || user === null) {

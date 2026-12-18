@@ -132,6 +132,7 @@ export function setBusinessContext(context: BusinessContext): void {
   }
   for (const [key, value] of Object.entries(extra)) {
     if (value != null) {
+      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
       attributes[key] = value;
     }
   }

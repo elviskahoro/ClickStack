@@ -227,6 +227,7 @@ const makeAlertError = (
 ): IAlertError => ({
   timestamp: new Date(),
   type,
+  // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
   message: (HARDCODED_ALERT_ERROR_MESSAGES[type] ?? message).slice(0, 10000),
 });
 
@@ -1395,12 +1396,14 @@ export const processAlert = async (
             alertProvider,
             attributes,
             clickhouseClient,
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
             dashboard: (details as any).dashboard,
             startTime,
             endTime: fns.addMinutes(startTime, windowSizeInMins),
             group,
             isGroupedAlert: hasGroupBy,
             metadata,
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
             savedSearch: (details as any).savedSearch,
             source,
             state,
@@ -1881,6 +1884,7 @@ export const processAlert = async (
 
           // Inject a mock previous history so the resolve check below catches it
           // if the final state for this group is OK (i.e. it breached then resolved).
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
           groupPrevious = {
             ...(groupPrevious || {}),
             state: AlertState.ALERT,

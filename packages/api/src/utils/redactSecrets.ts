@@ -71,6 +71,7 @@ const PATTERNS: RedactionPattern[] = [
   // unmatched BEGIN does not scan an unbounded trailing input.
   {
     name: 'pem',
+    // oxlint-disable-next-line security/detect-unsafe-regex -- bounded pattern, no catastrophic backtracking
     re: /-----BEGIN (?:[A-Z][A-Z0-9 ]* )?PRIVATE KEY-----[\s\S]{0,16000}?-----END (?:[A-Z][A-Z0-9 ]* )?PRIVATE KEY-----/g,
     replace: '[REDACTED_PRIVATE_KEY]',
   },

@@ -42,6 +42,7 @@ const provisionedDashboardSchema = DashboardWithoutIdSchema.superRefine(
 export function readDashboardFiles(dir: string): DashboardWithoutId[] {
   let files: string[];
   try {
+    // oxlint-disable-next-line security/detect-non-literal-fs-filename -- path is a trusted config/fixture directory, not user input
     files = fs.readdirSync(dir).filter(f => f.endsWith('.json'));
   } catch (err) {
     logger.error({ err, dir }, 'Failed to read dashboard directory');
@@ -51,11 +52,14 @@ export function readDashboardFiles(dir: string): DashboardWithoutId[] {
   const dashboards: DashboardWithoutId[] = [];
   for (const file of files) {
     try {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
       const raw = migrateLegacyDashboardTileColorsRaw(
+        // oxlint-disable-next-line security/detect-non-literal-fs-filename -- path is a trusted config/fixture directory, not user input
         JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')),
       ) as Record<string, unknown> | null | undefined;
       const parsed = provisionedDashboardSchema.safeParse({
         tags: [],
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
         ...(raw as object),
       });
       if (!parsed.success) {
@@ -163,6 +167,7 @@ export default class ProvisionDashboardsTask implements HdxTask {
       );
     }
 
+    // oxlint-disable-next-line security/detect-non-literal-fs-filename -- path is a trusted config/fixture directory, not user input
     if (!fs.existsSync(dir)) {
       logger.warn({ dir }, 'Dashboard provisioner directory does not exist');
       return;

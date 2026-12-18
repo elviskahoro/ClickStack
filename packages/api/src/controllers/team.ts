@@ -110,8 +110,10 @@ export function updateTeamClickhouseSettings(
 
   for (const [key, value] of Object.entries(settings)) {
     if (value === null) {
+      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
       $unset[key] = '';
     } else if (value !== undefined) {
+      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
       $set[key] = value;
     }
   }

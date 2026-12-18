@@ -116,8 +116,11 @@ export const mapObjectToKeyValuePairs = (
   ) => {
     const keyNames = `${type}.names`;
     const keyValues = `${type}.values`;
+    // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
     if (output[keyNames].length < maxArrayLength) {
+      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
       output[keyNames].push(keyPath);
+      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
       output[keyValues].push(value);
       return true;
     }

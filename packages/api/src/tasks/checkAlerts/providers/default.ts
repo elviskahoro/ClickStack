@@ -691,6 +691,7 @@ export default class DefaultAlertProvider implements AlertProvider {
     // The alert state is ALERT if ANY history (successful or computed) is in ALERT state, otherwise OK
     const successfulHistories = historyResults
       .map((result, index) =>
+        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
         result.status === 'fulfilled' ? histories[index] : null,
       )
       .filter((h): h is IAlertHistory => h !== null);

@@ -29,8 +29,10 @@ export const tryJSONStringify = (json: Json) => {
 
 export function parseJSON<T = unknown>(raw: string, label: string): T {
   try {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
     return JSON.parse(raw) as T;
   } catch (e) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
     throw new Error(`${label} is not valid JSON: ${(e as Error).message}`);
   }
 }

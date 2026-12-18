@@ -139,6 +139,7 @@ function extractTableNames(source: SourceDocument): string[] {
     // Cast to TMetricSource to access metricTables after kind narrowing
     const metricSource = source;
     for (const key of Object.values(MetricsDataType)) {
+      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
       const metricTable = metricSource.metricTables?.[key];
       if (!metricTable) continue;
       tables.push(metricTable);

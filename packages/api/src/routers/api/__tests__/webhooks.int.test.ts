@@ -1534,6 +1534,7 @@ describe('webhooks router', () => {
       }
       // Emitted unquoted, so these are what break a body when left unset.
       for (const name of ['threshold', 'thresholdMax', 'value'] as const) {
+        // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
         expect(typeof rendered[name]).toBe('number');
       }
       expect(sent.teamId).toBe(team._id.toString());

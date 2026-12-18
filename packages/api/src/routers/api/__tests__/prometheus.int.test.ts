@@ -35,6 +35,7 @@ const mockFetch = jest.mocked(global.fetch);
 
 // Set by jest.setup.ts before it stubs `fetch`, for tests that must reach a
 // live service.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
 const { realFetch } = globalThis as unknown as { realFetch: typeof fetch };
 
 const matchQueryString = (selectors: string[]) =>

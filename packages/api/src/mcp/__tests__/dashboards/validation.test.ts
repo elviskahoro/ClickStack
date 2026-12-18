@@ -619,6 +619,7 @@ describe('mcpFiltersParam variable fields', () => {
       ['a dash', 'service-name'],
     ])('rejects a variableName with %s', (_label, variableName) => {
       const result = mcpFiltersParam.safeParse([
+        // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
         filterWithVariableName[type](variableName),
       ]);
       expect(result.success).toBe(false);
@@ -626,6 +627,7 @@ describe('mcpFiltersParam variable fields', () => {
 
     it('rejects a variableName over the length limit', () => {
       const result = mcpFiltersParam.safeParse([
+        // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
         filterWithVariableName[type](
           `v${'a'.repeat(DASHBOARD_VARIABLE_NAME_MAX_LENGTH)}`,
         ),
@@ -635,6 +637,7 @@ describe('mcpFiltersParam variable fields', () => {
 
     it('accepts a valid variableName', () => {
       const parsed = mcpFiltersParam.parse([
+        // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
         filterWithVariableName[type]('my_var1'),
       ]);
       expect(parsed[0]).toMatchObject({ variableName: 'my_var1' });

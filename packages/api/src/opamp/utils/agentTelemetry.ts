@@ -35,6 +35,7 @@ export function toSafeNumber(value: unknown): number | undefined {
     value != null &&
     typeof (value as { toNumber?: unknown }).toNumber === 'function'
   ) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
     const n = (value as { toNumber: () => number }).toNumber();
     return Number.isFinite(n) ? n : undefined;
   }
@@ -87,6 +88,7 @@ export function remoteConfigStatusName(status: unknown): string | undefined {
   if (n == null) {
     return 'unknown';
   }
+  // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
   return REMOTE_CONFIG_STATUS_NAMES[n] ?? 'unknown';
 }
 

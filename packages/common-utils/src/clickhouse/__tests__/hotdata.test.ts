@@ -122,6 +122,21 @@ describe('HotdataClient', () => {
     ]);
   });
 
+  it('types an empty OTel Timestamp column as DateTime', async () => {
+    const f = ok({
+      columns: ['Timestamp', 'SpanName'],
+      rows: [],
+      row_count: 0,
+    });
+    const j: any = await (
+      await mk(f).query({ query: 'SELECT Timestamp, SpanName FROM t' })
+    ).json();
+    expect(j.meta.map((m: any) => m.type)).toEqual([
+      'DateTime64(9)',
+      'Nullable(String)',
+    ]);
+  });
+
   it('answers EXPLAIN ESTIMATE without calling Hotdata', async () => {
     const f = ok({});
     const j: any = await (

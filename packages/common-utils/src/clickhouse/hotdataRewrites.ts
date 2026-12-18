@@ -188,6 +188,10 @@ export function selectListItems(
 export const selectListNames = (sql: string): string[] | undefined =>
   selectListItems(sql)?.map(i => i.name);
 
+// OTel tables' time columns. An empty page cannot show a type, and if it wins
+// the race the results table renders raw ISO strings instead of dates.
+const TIMESTAMP_COLUMN = /^(Timestamp|TimestampTime)$/;
+
 const AGGREGATE_CALL =
   /\b(count|sum|avg|min|max|any|median|uniq\w*|quantile\w*|stddev\w*|var\w*)(If|Merge|State)?\s*\(/i;
 
@@ -200,7 +204,9 @@ export function emptyColumnTypeHints(
   items: { name: string; expr: string }[],
 ): (string | undefined)[] {
   const hints = items.map(({ name, expr }): string | undefined => {
-    if (name === '__hdx_time_bucket') return 'DateTime64(9)';
+    if (name === '__hdx_time_bucket' || TIMESTAMP_COLUMN.test(expr)) {
+      return 'DateTime64(9)';
+    }
     if (AGGREGATE_CALL.test(expr)) return 'Float64';
     return undefined;
   });

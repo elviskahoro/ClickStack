@@ -17,8 +17,8 @@ import { useQuery, UseQueryOptions } from '@tanstack/react-query';
 
 import { IS_LOCAL_MODE } from '@/config';
 import {
-  getLocalConnections,
   ensureHotdataConnectionIds,
+  getLocalConnections,
   hotdataConnectionIds as knownHotdataConnectionIds,
   useConnections,
 } from '@/connection';

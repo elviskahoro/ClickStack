@@ -1,5 +1,61 @@
 # @hyperdx/api
 
+## 2.47.1
+
+### Patch Changes
+
+- 2664b4c8: feat: support MongoDB-compatible servers without TTL indexes (such as DumboDB)
+  via `MONGO_TTL_INDEXES=false`. Expiry of sessions, team invites and alert
+  history then runs in-process, and a new `mongo-retention` task deletes expired
+  invites and alert history.
+- a445a284: feat: write `MONGO_CA_PEM` to a file at startup so `MONGO_URI` can pin a CA with
+  `tlsCAFile` in serverless functions, and add a Dockerfile and setup notes for a
+  hosted DumboDB (`deploy/dumbodb`).
+- 87d06601: feat: add a Hotdata backend option to the connection form (API URL, workspace
+  and database ids, API key) with a credentials test at `/hotdata-proxy/test`.
+- 5bd07d54: fix: run `apk upgrade` in the HyperDX image so it picks up Alpine security fixes
+  (OpenSSL, zlib) released after the Node and ClickHouse base images were built,
+  and bump Node from 22.23.4 to 22.23.5 in the image and `.nvmrc`.
+- c499769a: fix: require `INGESTION_API_KEY` on the app image before any team exists
+
+  With `ENABLE_INGESTION_API_KEY` set and no team created yet, the collector's OTLP
+  receiver accepted data without authentication. It now requires the preset key.
+
+- e4fe80a6: fix: limit failed password logins to 10 per email every 2 minutes
+- 3be2ea1b: fix(mcp): `clickstack_describe_source` on a PromQL source over a ClickHouse TimeSeries table reads metric names from the tags table without a time window, so it no longer runs out of memory on large tables. Label names are listed per metric with the new `metricName` argument.
+- 38757817: chore: add an RWX cron (hourly 07:00-22:00 Pacific) that triggers alert
+  evaluation on a serverless deployment, and an RWX notification dispatch
+  definition.
+- 70e8c5bd: fix: set the session cookie behind a TLS-terminating proxy that forwards
+  `X-Forwarded-Proto: http` (Modal). With an https `FRONTEND_URL` the secure
+  cookie was dropped and login produced no session.
+- 50595745: feat: run scheduled API tasks (`check-alerts`, `mongo-retention`) from Vercel
+  Cron or any scheduler through `/api/cron/[task]`, and receive OTLP as a Vercel
+  Python Function that loads into Hotdata.
+- 272a4610: fix: send a ClickStack User-Agent on generic alert webhooks
+
+  Generic and incident.io alert webhooks sent `User-Agent: undici`, which some
+  receivers' firewalls block with a 403. They now send
+  `ClickStack-Alerts/<version>`. A User-Agent set in the webhook's headers still
+  takes precedence.
+
+- 210f3e2c: chore: move to the zod 4 package (^4.6.6) while keeping the zod 3 API through
+  `zod/v3` imports. Schemas and validation behavior are unchanged.
+- Updated dependencies [b362d339]
+- Updated dependencies [61a81daa]
+- Updated dependencies [dfefb6bc]
+- Updated dependencies [c95f0dcf]
+- Updated dependencies [ae3949f8]
+- Updated dependencies [2d09f076]
+- Updated dependencies [304a8690]
+- Updated dependencies [41441ada]
+- Updated dependencies [6b1f54be]
+- Updated dependencies [b45ed58d]
+- Updated dependencies [b51ddb9d]
+- Updated dependencies [c3928c77]
+- Updated dependencies [210f3e2c]
+  - @hyperdx/common-utils@0.36.2
+
 ## 2.47.0
 
 ### Minor Changes

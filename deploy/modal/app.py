@@ -175,12 +175,22 @@ def _run_task(name: str) -> None:
     script = ("require('/repo/packages/api/build/serverlessTask.js')"
               f".runServerlessTask('{name}').then(r=>{{console.log(r);process.exit(0)}},"
               "e=>{console.error(e);process.exit(1)})")
-    # Capture output so the failure email carries Node's error, not just an exit code.
-    proc = subprocess.run(["node", "-e", script], cwd="/repo", capture_output=True, text=True,
-                          env=resolve_env())
-    print(proc.stdout, end="")
-    if proc.returncode != 0:
+    import time
+
+    transient = ("MongoNetworkError", "ECONNRESET", "ECONNREFUSED")
+    backoff = (5, 15)
+    for attempt in range(len(backoff) + 1):
+        # Re-resolve each attempt: a DumboDB restart moves the tunnel address.
+        # Capture output so the failure email carries Node's error, not just an exit code.
+        proc = subprocess.run(["node", "-e", script], cwd="/repo", capture_output=True, text=True,
+                              env=resolve_env())
+        print(proc.stdout, end="")
+        if proc.returncode == 0:
+            return
         print(proc.stderr, end="")
+        if attempt < len(backoff) and any(t in proc.stderr for t in transient):
+            time.sleep(backoff[attempt])
+            continue
         tail = proc.stderr.strip()[-2000:]
         raise RuntimeError(f"{name} exited {proc.returncode}: {tail}")
 

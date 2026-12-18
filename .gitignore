@@ -116,3 +116,4 @@ docs/superpowers/
 # Vercel CLI
 .vercel
 .env.local
+bombadil/node_modules

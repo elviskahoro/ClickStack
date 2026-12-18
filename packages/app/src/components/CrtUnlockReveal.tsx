@@ -64,7 +64,7 @@ function Line({
       <span
         className={styles.line}
         style={
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- CSSProperties does not accept custom properties
           {
             '--chars': text.length,
             '--delay': `${delay}s`,

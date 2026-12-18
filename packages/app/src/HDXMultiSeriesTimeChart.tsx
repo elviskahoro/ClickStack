@@ -184,7 +184,7 @@ const HDXLineChartTooltip = withErrorBoundary(
       activePointYByKeyRef,
       containerRef,
     } = props;
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- recharts types tooltip payload as any; the entries are built by our own line components
     const typedPayload = payload as TooltipPayload[];
 
     const tooltipZIndex = useChartTooltipZIndex();
@@ -436,7 +436,7 @@ const LegendRenderer = memo<{
         const isDisabled = hasSelection && !isSelected;
         return (
           <ExpandableLegendItem
-            // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
+            // oxlint-disable-next-line @eslint-react/no-array-index-key -- legend entries come from recharts without a unique id; list is rebuilt from the chart payload
             key={`item-${index}`}
             entry={entry}
             isSelected={isSelected}
@@ -459,7 +459,7 @@ const LegendRenderer = memo<{
                 const isDisabled = hasSelection && !isSelected;
                 return (
                   <ExpandableLegendItem
-                    // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
+                    // oxlint-disable-next-line @eslint-react/no-array-index-key -- legend entries come from recharts without a unique id; list is rebuilt from the chart payload
                     key={`item-${index}`}
                     entry={entry}
                     isSelected={isSelected}

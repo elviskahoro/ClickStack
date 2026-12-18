@@ -46,8 +46,9 @@ export const getWebhookServiceConfig = (
   serviceType: string | undefined,
 ): ServiceConfig | undefined => {
   if (!serviceType) return undefined;
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-  return WEBHOOK_SERVICE_CONFIG[serviceType as WebhookService];
+  const configs: Record<string, ServiceConfig | undefined> =
+    WEBHOOK_SERVICE_CONFIG;
+  return configs[serviceType];
 };
 
 /**
@@ -60,11 +61,8 @@ export const getWebhookChannelIcon = (
   serviceType: string | null | undefined,
 ): React.ReactElement => {
   if (!serviceType) return CHANNEL_ICONS[WebhookService.Generic];
-  return (
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-    CHANNEL_ICONS[serviceType as keyof typeof CHANNEL_ICONS] ||
-    CHANNEL_ICONS[WebhookService.Generic]
-  );
+  const icons: Record<string, React.ReactElement | undefined> = CHANNEL_ICONS;
+  return icons[serviceType] || CHANNEL_ICONS[WebhookService.Generic];
 };
 
 /**
@@ -94,11 +92,11 @@ export const groupWebhooksByService = (webhooks: WebhookApiData[]) => {
   );
 
   // Sort groups by predefined order
+  const configs: Record<string, ServiceConfig | undefined> =
+    WEBHOOK_SERVICE_CONFIG;
   return Object.entries(grouped).sort(([a], [b]) => {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-    const orderA = WEBHOOK_SERVICE_CONFIG[a as WebhookService]?.order || 999;
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-    const orderB = WEBHOOK_SERVICE_CONFIG[b as WebhookService]?.order || 999;
+    const orderA = configs[a]?.order || 999;
+    const orderB = configs[b]?.order || 999;
     return orderA - orderB;
   });
 };

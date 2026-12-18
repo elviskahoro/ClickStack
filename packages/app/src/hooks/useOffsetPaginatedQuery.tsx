@@ -199,7 +199,7 @@ const queryFn: QueryFunction<TQueryFnData, TQueryKey, TPageParam> = async ({
     optimizedConfig,
     source,
     attribution,
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- meta is the QueryMeta the query key was built from
   } = meta as QueryMeta;
 
   // Only stream incrementally if this is a fresh query with no previous

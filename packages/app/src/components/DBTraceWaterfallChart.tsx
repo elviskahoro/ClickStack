@@ -1075,7 +1075,7 @@ export function DBTraceWaterfallChartContainer({
           const placeholderId = `placeholder-${nodeParentSpanId}`;
           parentNode = nodesMap.get(placeholderId);
           if (!parentNode) {
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- placeholder node is completed when the real span row arrives
             parentNode = { children: [] } as any;
             nodesMap.set(placeholderId, parentNode);
           }
@@ -1286,7 +1286,7 @@ export function DBTraceWaterfallChartContainer({
               <div className="d-flex align-items-center" style={{ height: 24 }}>
                 {Array.from({ length: result.level }).map((_, index) => (
                   <div
-                    // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
+                    // oxlint-disable-next-line @eslint-react/no-array-index-key -- renders `level` identical indent spacers; no per-item identity
                     key={index}
                     style={{
                       borderLeft: '1px solid var(--color-border)',

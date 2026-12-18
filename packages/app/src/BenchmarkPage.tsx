@@ -43,7 +43,7 @@ function useBenchmarkQueryIds({
             .query({
               query: shuffledQueries[j],
               connectionId: connections[j],
-              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 'NULL' is a valid ClickHouse format missing from client-js's DataFormat union
               format: 'NULL' as DataFormat, // clickhouse doesn't have this under the client-js lib for some reason
               clickhouse_settings: {
                 min_bytes_to_use_direct_io: '1',
@@ -199,14 +199,14 @@ function BenchmarkPage() {
   // Hack to get time range
   useEffect(() => {
     if (_queries.length > 0 && _connections.length > 0) {
-      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- records the start time once queries and connections are set; wall-clock read cannot be derived during render
       setStartTime(new Date(Date.now() - 1000));
     }
   }, [_queries, _connections]);
 
   useEffect(() => {
     if (queryIds != null && queryIds[0] != null) {
-      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- records the end time from the queried ids; wall-clock read cannot be derived during render
       setEndTime(
         new Date(
           Date.now() - 1000 * 9, // minus hard-coded flush interval

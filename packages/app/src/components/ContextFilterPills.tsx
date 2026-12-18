@@ -61,7 +61,7 @@ export function extractQuickFilters(
       ? source.eventAttributesExpression
       : undefined;
 
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- row values are any from ClickHouse; attribute columns are maps
   const resourceAttrs = rowData[ROW_DATA_ALIASES.RESOURCE_ATTRIBUTES] as
     | Record<string, unknown>
     | undefined;
@@ -151,7 +151,7 @@ export function extractQuickFilters(
   const eventAttrs = rowData[ROW_DATA_ALIASES.EVENT_ATTRIBUTES];
   if (eventAttrs && typeof eventAttrs === 'object' && eventAttrExpr) {
     for (const [key, val] of Object.entries(
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- row values are any from ClickHouse; the typeof object check above confirms it is a map
       eventAttrs as Record<string, unknown>,
     )) {
       if (!isSafeAttributeKey(key)) continue;

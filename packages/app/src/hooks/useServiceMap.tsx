@@ -436,14 +436,14 @@ export default function useServiceMap({
             // rolled-up node-level rows and unmatched LEFT JOINs come back as
             // '' rather than null — normalize those to undefined (no edge).
             const clientServiceName =
-              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ClickHouse row values are unknown; this column is a String
               (row.client_serviceName as string) || undefined;
             const dimensionValues = (side: 'server' | 'client') =>
               dimensions.map((_, i) =>
                 String(row[`${side}_${dimensionAlias(i)}`] ?? ''),
               );
             return {
-              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ClickHouse row values are unknown; this column is a String
               serverServiceName: row.server_serviceName as string,
               serverDimensions: dimensionValues('server'),
               clientServiceName,
@@ -451,9 +451,9 @@ export default function useServiceMap({
                 ? dimensionValues('client')
                 : undefined,
               isNodeLevel: Number(row.isNodeLevel) === 1,
-              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ClickHouse returns UInt64 as a string; parseInt handles it
               requestCount: Number.parseInt(row.requestCount as string, 10),
-              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ClickHouse returns UInt64 as a string; parseInt handles it
               errorCount: Number.parseInt(row.errorCount as string, 10),
               p50: quantiles ? Number(quantiles[0]) : undefined,
               p95: quantiles ? Number(quantiles[1]) : undefined,

@@ -231,9 +231,11 @@ export function MetricNameSelect({
       onChange={value => {
         const [_metricName, _metricType] = value?.split(SEPARATOR) ?? [];
         setMetricName(_metricName ?? '');
-        if (_metricType) {
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-          setMetricType(_metricType.toLowerCase() as MetricsDataType);
+        const nextMetricType = Object.values(MetricsDataType).find(
+          type => type === _metricType?.toLowerCase(),
+        );
+        if (nextMetricType) {
+          setMetricType(nextMetricType);
         }
       }}
       onFocus={onFocus}

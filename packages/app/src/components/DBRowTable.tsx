@@ -1063,12 +1063,10 @@ export const RawLogTable = memo(
               [styles.muted]: variant === 'muted',
             })}
             onScroll={e => {
-              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-              fetchMoreOnBottomReached(e.target as HTMLDivElement);
+              fetchMoreOnBottomReached(e.currentTarget);
 
-              if (e.target != null) {
-                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-                const { scrollTop } = e.target as HTMLDivElement;
+              if (e.currentTarget != null) {
+                const { scrollTop } = e.currentTarget;
                 onScroll?.(scrollTop);
               }
             }}
@@ -1098,21 +1096,17 @@ export const RawLogTable = memo(
                       {headerGroup.headers.map((header, headerIndex) => {
                         const isLast =
                           headerIndex === headerGroup.headers.length - 1;
+                        const removableColumn =
+                          header.column.columnDef.meta?.column;
                         return (
                           <TableHeader
                             key={header.id}
                             header={header}
                             isLast={isLast}
                             onRemoveColumn={
-                              onRemoveColumn &&
-                              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-                              (header.column.columnDef.meta as any)?.column
+                              onRemoveColumn && removableColumn
                                 ? () => {
-                                    onRemoveColumn(
-                                      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-                                      (header.column.columnDef.meta as any)
-                                        ?.column,
-                                    );
+                                    onRemoveColumn(removableColumn);
                                   }
                                 : undefined
                             }
@@ -1295,8 +1289,7 @@ export const RawLogTable = memo(
                             .slice(showExpandButton ? 1 : 0) // Skip expand
                             .map(cell => {
                               const columnCustomClassName =
-                                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-                                (cell.column.columnDef.meta as any)?.className;
+                                cell.column.columnDef.meta?.className;
                               const columnSize = cell.column.getSize();
                               const cellValue = cell.getValue<any>();
 
@@ -1329,15 +1322,12 @@ export const RawLogTable = memo(
                                       wrapLinesEnabled={wrapLinesEnabled}
                                       tableContainerRef={tableContainerRef}
                                       {...getCellFilter(
-                                        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-                                        (cell.column.columnDef.meta as any)
-                                          ?.column,
+                                        cell.column.columnDef.meta?.column,
                                         cellValue,
                                       )}
                                       isChart={
-                                        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-                                        (cell.column.columnDef.meta as any)
-                                          ?.column === '__hdx_pattern_trend'
+                                        cell.column.columnDef.meta?.column ===
+                                        '__hdx_pattern_trend'
                                       }
                                     >
                                       {flexRender(

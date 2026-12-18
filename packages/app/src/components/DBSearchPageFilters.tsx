@@ -251,8 +251,7 @@ const FilterCheckbox = ({
       >
         <Checkbox
           checked={!!value}
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-          size={13 as any}
+          size="13px"
           onChange={() => {
             // taken care by the onClick in the group
           }}
@@ -499,7 +498,7 @@ const FilterGroupBody = ({
 
   useEffect(() => {
     if (!isLive) {
-      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- latches the group expanded once it becomes default-expanded, without collapsing it later
       setDateRange(chartConfig.dateRange);
     }
   }, [chartConfig.dateRange, isLive]);
@@ -1008,7 +1007,7 @@ export const FilterGroup = ({
 
   useEffect(() => {
     if (isDefaultExpanded) {
-      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- mirrors the chart date range into local state except during live tail, where the range must stay frozen
       setUncontrolledExpanded(true);
     }
   }, [isDefaultExpanded]);
@@ -1837,10 +1836,15 @@ const DBSearchPageFiltersComponent = ({
           </Flex>
           <Tabs
             value={analysisMode}
-            onChange={value =>
-              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-              setAnalysisMode(value as 'results' | 'delta' | 'pattern')
-            }
+            onChange={value => {
+              if (
+                value === 'results' ||
+                value === 'delta' ||
+                value === 'pattern'
+              ) {
+                setAnalysisMode(value);
+              }
+            }}
             orientation="vertical"
             w="100%"
             placement="right"
@@ -1940,8 +1944,7 @@ const DBSearchPageFiltersComponent = ({
               <Stack gap="sm">
                 {analysisMode === 'results' && (
                   <Checkbox
-                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-                    size={13 as any}
+                    size="13px"
                     checked={denoiseResults}
                     ms="6px"
                     label={
@@ -1973,8 +1976,7 @@ const DBSearchPageFiltersComponent = ({
                 {source?.kind === SourceKind.Trace &&
                   source.parentSpanIdExpression && (
                     <Checkbox
-                      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-                      size={13 as any}
+                      size="13px"
                       checked={isRootSpansOnly}
                       ms="6px"
                       label={

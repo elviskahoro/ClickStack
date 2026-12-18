@@ -51,7 +51,7 @@ export function AlertErrorsContent({ errors }: { errors: AlertError[] }) {
   return (
     <Stack gap="md">
       {errors.map((error, idx) => (
-        // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
+        // oxlint-disable-next-line @eslint-react/no-array-index-key -- history cards and padding slots are positional with no ids; list is replaced wholesale
         <Stack key={idx} gap={4}>
           <Text size="sm">
             {ALERT_ERROR_TYPE_LABELS[error.type]} at{' '}
@@ -263,7 +263,7 @@ export function AlertHistoryCardList({
       {items.length > 0 && (
         <div className={styles.historyCardWrapper}>
           {paddingItems.map((_, index) => (
-            // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
+            // oxlint-disable-next-line @eslint-react/no-array-index-key -- history cards and padding slots are positional with no ids; list is replaced wholesale
             <Tooltip label="No data" withArrow key={index}>
               <div className={styles.historyCard} />
             </Tooltip>
@@ -273,7 +273,7 @@ export function AlertHistoryCardList({
             .reverse()
             .map((history, index) => (
               <AlertHistoryCard
-                // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
+                // oxlint-disable-next-line @eslint-react/no-array-index-key -- history cards and padding slots are positional with no ids; list is replaced wholesale
                 key={index}
                 history={history}
                 alertUrl={alertUrl}

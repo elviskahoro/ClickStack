@@ -39,7 +39,7 @@ export default async function handler(
   try {
     const mod = await loadInlineApi('serverlessTask');
     const result = await (mod.runServerlessTask ?? mod.default)(
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- task is checked against the supported task names just above, but the check is not a type guard
       task as 'check-alerts',
     );
     res.status(200).json({ ok: true, ...result });

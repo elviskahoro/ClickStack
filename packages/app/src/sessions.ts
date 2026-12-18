@@ -855,7 +855,7 @@ export function useRRWebEventStream(
 
         // Clean up previous results if we shouldn't keep them
         if (!keepPreviousData) {
-          // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+          // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- drops stale results at the start of a new fetch, in the same effect that aborts the previous request
           setResults({ key: '', data: [] });
         }
 

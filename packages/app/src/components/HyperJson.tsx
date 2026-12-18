@@ -214,7 +214,7 @@ const Line = React.memo(
     );
 
     React.useEffect(() => {
-      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- re-derives the default expansion when the value kind changes while keeping user toggles in between
       setIsExpanded(normallyExpanded && !isStringValueValidJson);
     }, [isStringValueValidJson, normallyExpanded]);
 

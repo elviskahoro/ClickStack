@@ -71,7 +71,7 @@ export const useVirtualList = (
 ) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const { getScrollElement, scrollMargin = 0, getItemKey } = options;
-  // oxlint-disable-next-line react-hooks-js/incompatible-library -- library hook is not memoizable by React Compiler; known and harmless
+  // oxlint-disable-next-line react-hooks-js/incompatible-library -- useVirtualizer returns unmemoizable functions; used as documented by TanStack Virtual
   const rowVirtualizer = useVirtualizer({
     count,
     getScrollElement: () => getScrollElement?.() ?? containerRef.current,

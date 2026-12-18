@@ -794,7 +794,7 @@ function DBTimeChartComponent({
   // every render — so unrelated re-renders (tile hover) and live-range ticks
   // don't dismiss the pin, while re-authoring the query still does.
   useEffect(() => {
-    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- dismisses the pinned series on query-shape change; the pinned snapshot belongs to the previous query shape
     dismissPinned();
   }, [queryShapeIdentity, dismissPinned]);
 

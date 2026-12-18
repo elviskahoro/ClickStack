@@ -34,7 +34,7 @@ export const Table = <T extends Record<string, unknown> | string[]>({
   interactive,
   tableMeta,
 }: TableProps<T>) => {
-  // oxlint-disable-next-line react-hooks-js/incompatible-library -- library hook is not memoizable by React Compiler; known and harmless
+  // oxlint-disable-next-line react-hooks-js/incompatible-library -- useReactTable returns unmemoizable functions; used as documented by TanStack Table
   const table = useReactTable({
     data: data ?? [],
     columns,

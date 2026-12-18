@@ -250,7 +250,7 @@ export function migrateViewerOptions(
       return migrated;
     }
 
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON.parse returns any; persisted options are written by this viewer and merged over defaults by callers
     return parsed as ViewerOptions;
   } catch {
     return null;
@@ -625,7 +625,7 @@ export function DBRowJsonViewer({
 
             onPropertyAddClick(
               filterFieldPath,
-              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- callback is typed for strings but filter values may be booleans; kept as-is to preserve the filter payload
               (filterFieldPath.startsWith('toString(') ||
               typeof value !== 'boolean'
                 ? String(value)

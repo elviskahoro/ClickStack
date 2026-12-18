@@ -333,7 +333,7 @@ export const InfraPodsStatusTable = ({
 
   const tableContainerRef = useRef<HTMLDivElement>(null);
 
-  // oxlint-disable-next-line react-hooks-js/incompatible-library -- library hook is not memoizable by React Compiler; known and harmless
+  // oxlint-disable-next-line react-hooks-js/incompatible-library -- useVirtualizer returns unmemoizable functions; used as documented by TanStack Virtual
   const rowVirtualizer = useVirtualizer({
     count: podsList.length,
     getScrollElement: () => tableContainerRef.current,

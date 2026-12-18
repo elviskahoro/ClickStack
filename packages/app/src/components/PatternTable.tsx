@@ -97,7 +97,7 @@ export default function PatternTable({
   const error = totalCountError || groupedPatternsError;
 
   const sortedGroupedResults = useMemo(() => {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- grouped rows are any from the pattern query
     return Object.values(groupedResults).sort(
       (a, b) => b.count - a.count,
     ) as Pattern[];
@@ -175,7 +175,7 @@ export default function PatternTable({
               'level',
               'pattern',
             ]}
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- table rows are the Pattern objects passed in as data
             onRowDetailsClick={row => setSelectedPattern(row as Pattern)}
             hasNextPage={false}
             fetchNextPage={() => {}}

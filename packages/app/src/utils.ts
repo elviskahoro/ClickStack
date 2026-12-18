@@ -19,7 +19,6 @@ import {
   isTraceSource,
   NumericUnit,
   SourceKind,
-  TMetricSource,
   TSource,
 } from '@hyperdx/common-utils/dist/types';
 
@@ -105,7 +104,7 @@ export const useDebounce = <T>(
   useEffect(
     () => {
       if (shouldBeImmediate) {
-        // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+        // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- immediate values bypass the debounce timer in the same effect that manages it
         setDebouncedValue(value);
         return () => {};
       }
@@ -205,7 +204,7 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
       const item = window.localStorage.getItem(key);
       // Parse stored json or if none return initialValue
       if (item != null) {
-        // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+        // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- hydrates state from localStorage after mount to avoid a server/client mismatch
         setStoredValue(JSON.parse(item));
       }
     } catch (error) {
@@ -571,14 +570,11 @@ function semanticTokenFallback(
 ): string {
   switch (token) {
     case 'chart-success':
+      return SEMANTIC_CHART_PALETTE.success;
     case 'chart-warning':
+      return SEMANTIC_CHART_PALETTE.warning;
     case 'chart-error': {
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-      const key = token.slice('chart-'.length) as
-        | 'success'
-        | 'warning'
-        | 'error';
-      return SEMANTIC_CHART_PALETTE[key];
+      return SEMANTIC_CHART_PALETTE.error;
     }
     default: {
       // Exhaustiveness assertion: if a new semantic token lands on
@@ -1381,10 +1377,9 @@ export function getMetricTableName(
     return source.from.tableName;
   }
   if (source.kind === SourceKind.Metric) {
-    return source.metricTables?.[
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-      metricType.toLowerCase() as keyof typeof source.metricTables
-    ];
+    const tables: Record<string, string | undefined> | undefined =
+      source.metricTables;
+    return tables?.[metricType.toLowerCase()];
   }
   return undefined;
 }
@@ -1392,26 +1387,18 @@ export function getMetricTableName(
 export function getAllMetricTables(source: TSource): TableConnection[] {
   if (source.kind !== SourceKind.Metric || !source.metricTables) return [];
 
-  return Object.values(MetricsDataType)
-    .filter(
-      metricType =>
-        !!source.metricTables[
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-          metricType as unknown as keyof TMetricSource['metricTables']
-        ],
-    )
-    .map(
-      metricType =>
-        ({
-          tableName:
-            source.metricTables[
-              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-              metricType as unknown as keyof TMetricSource['metricTables']
-            ],
-          databaseName: source.from.databaseName,
-          connectionId: source.connection,
-        }) satisfies TableConnection,
-    );
+  const tables: Record<string, string | undefined> = source.metricTables;
+  return Object.values(MetricsDataType).flatMap(metricType => {
+    const tableName = tables[metricType];
+    if (!tableName) return [];
+    return [
+      {
+        tableName,
+        databaseName: source.from.databaseName,
+        connectionId: source.connection,
+      } satisfies TableConnection,
+    ];
+  });
 }
 
 /**

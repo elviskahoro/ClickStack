@@ -144,7 +144,7 @@ export default function DBDeltaChart({
               } satisfies Filter,
               ...(config.where
                 ? [
-                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- config.whereLanguage is typed wider (includes promql) than Filter's sql/lucene union
                     {
                       type: config.whereLanguage,
                       condition: config.where,
@@ -441,7 +441,7 @@ export default function DBDeltaChart({
     ),
   );
   useEffect(() => {
-    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- returns to page 1 whenever the chart data or selection bounds change
     setActivePage(1);
   }, [columns, rows, xMin, xMax, yMin, yMax]);
 

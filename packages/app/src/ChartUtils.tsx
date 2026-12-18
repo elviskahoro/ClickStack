@@ -692,7 +692,7 @@ function setLineColors(
       lineColorByCurrentPeriodKey.set(currentPeriodKey, line.color);
     }
 
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every branch above assigns line.color; LineDataWithOptionalColor differs from LineData only by that optional field
     return line as LineData;
   });
 }
@@ -1132,43 +1132,42 @@ const mapV1AggFnToV2 = (aggFn?: AggFn): AggFnV2 | undefined => {
   if (aggFn == null) {
     return aggFn;
   }
-  // Map rate-based aggregations to their base aggregation
-  if (aggFn.endsWith('_rate')) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-    return mapV1AggFnToV2(aggFn.replace(/_rate$/, '') as AggFn);
+  switch (aggFn) {
+    // Rate-based aggregations map to their base aggregation
+    case 'avg_rate':
+    case 'avg':
+      return 'avg';
+    case 'max_rate':
+    case 'max':
+      return 'max';
+    case 'min_rate':
+    case 'min':
+      return 'min';
+    case 'sum_rate':
+    case 'sum':
+      return 'sum';
+    case 'count_distinct':
+    case 'last_value':
+      return aggFn;
+    // Per-time-unit counts map to count
+    case 'count':
+    case 'count_per_sec':
+    case 'count_per_min':
+    case 'count_per_hour':
+      return 'count';
+    // Percentiles map to quantile
+    case 'p50_rate':
+    case 'p50':
+    case 'p90_rate':
+    case 'p90':
+    case 'p95_rate':
+    case 'p95':
+    case 'p99_rate':
+    case 'p99':
+      return 'quantile';
+    default:
+      throw new Error(`Unsupported aggregation function in v2: ${aggFn}`);
   }
-
-  // Map percentiles to quantile
-  if (getPercentileAggFnLevel(aggFn) != null) {
-    return 'quantile';
-  }
-
-  // Map per-time-unit counts to count
-  if (
-    aggFn === 'count_per_sec' ||
-    aggFn === 'count_per_min' ||
-    aggFn === 'count_per_hour'
-  ) {
-    return 'count';
-  }
-
-  // For standard aggregations that exist in both, return as is
-  if (
-    [
-      'avg',
-      'count',
-      'count_distinct',
-      'last_value',
-      'max',
-      'min',
-      'sum',
-    ].includes(aggFn)
-  ) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-    return aggFn as AggFnV2;
-  }
-
-  throw new Error(`Unsupported aggregation function in v2: ${aggFn}`);
 };
 
 const convertV1GroupByToV2 = (

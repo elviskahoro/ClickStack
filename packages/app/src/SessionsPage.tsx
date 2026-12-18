@@ -17,11 +17,7 @@ import {
 } from 'nuqs';
 import { useForm, useWatch } from 'react-hook-form';
 import { tcFromSource } from '@hyperdx/common-utils/dist/core/metadata';
-import {
-  SearchCondition,
-  SearchConditionLanguage,
-  SourceKind,
-} from '@hyperdx/common-utils/dist/types';
+import { SearchCondition, SourceKind } from '@hyperdx/common-utils/dist/types';
 import {
   ActionIcon,
   Anchor,
@@ -125,7 +121,7 @@ function SessionCardList({
   const parentRef = useRef<HTMLDivElement>(null);
 
   // The virtualizer
-  // oxlint-disable-next-line react-hooks-js/incompatible-library -- library hook is not memoizable by React Compiler; known and harmless
+  // oxlint-disable-next-line react-hooks-js/incompatible-library -- useVirtualizer returns unmemoizable functions; used as documented by TanStack Virtual
   const rowVirtualizer = useVirtualizer({
     count: sessions.length,
     getScrollElement: () => parentRef.current,
@@ -389,8 +385,7 @@ function SessionsPage() {
     traceSource: traceTrace,
     // TODO: if selectedSession is not null, we should filter by that session id
     where: appliedConfig.where as SearchCondition,
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-    whereLanguage: appliedConfig.whereLanguage as SearchConditionLanguage,
+    whereLanguage: appliedConfig.whereLanguage ?? undefined,
   });
 
   const sessions = tableData?.data ?? [];

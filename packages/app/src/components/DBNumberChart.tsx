@@ -282,7 +282,7 @@ export default function DBNumberChart({
   const value = valueColumn
     ? data?.data?.[0]?.[valueColumn.name]
     : (Object.values(data?.data?.[0] ?? {})?.[0] ?? Number.NaN);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ClickHouse row values are any; formatNumber tolerates non-numeric input
   const formattedValue = formatNumber(value as number, resolvedNumberFormat);
 
   // Resolve the display color in three layers:

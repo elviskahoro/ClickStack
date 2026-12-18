@@ -113,7 +113,7 @@ export const useV2LogBatch = <T = any,>(
         })
         .then(res => res.json());
 
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- response shape is determined by the caller's generic T
       return json as ResponseJSON<T>;
     },
     staleTime: 1000 * 60 * 5, // Cache every 5 min

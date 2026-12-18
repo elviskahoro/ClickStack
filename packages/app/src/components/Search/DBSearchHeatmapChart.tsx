@@ -57,8 +57,8 @@ export function DBSearchHeatmapChart({
     yMax: parseAsFloat,
   });
   const [container, setContainer] = useState<HTMLElement | null>(null);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
-  const scaleType = (fields.scaleType ?? 'log') as HeatmapScaleType;
+  const scaleType: HeatmapScaleType =
+    fields.scaleType === 'linear' ? 'linear' : 'log';
   const [settingsOpened, settingsHandlers] = useDisclosure(false);
   const { colorScheme } = useMantineColorScheme();
   const palette = colorScheme === 'light' ? lightPalette : darkPalette;

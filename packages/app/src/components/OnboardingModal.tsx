@@ -258,7 +258,7 @@ function OnboardingModalComponent({
 
   useEffect(() => {
     if (startStep != null && step == null) {
-      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- applies the startStep prop once while no step is chosen
       setStep(startStep);
     }
   }, [startStep, step]);
@@ -271,7 +271,7 @@ function OnboardingModalComponent({
       // Sources may load in late once a connection is defined.
       // If this happens, close the modal, we don't want to bother the user
       // by forcing redefining their sources
-      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- closes the modal when sources load in late after the connection step
       setStep('closed');
     }
   }, [step, sources]);
@@ -296,7 +296,7 @@ function OnboardingModalComponent({
     if (connections?.length !== 0) return;
     if (hasAttemptedAutoConnect) return;
     // lets try to auto connect to the origin clickhouse server
-    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- one-shot auto-connect attempt guarded by hasAttemptedAutoConnect; it also issues a network request
     setHasAttemptedAutoConnect(true);
     const host = window.location.origin;
     const client = new ClickhouseClient({
@@ -649,7 +649,7 @@ function OnboardingModalComponent({
       isAutoDetecting === false && // make sure we aren't currently auto detecting
       hasAutodetected === false // only call it once
     ) {
-      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- one-shot source autodetection guarded by hasAutodetected; it also issues a network request
       handleAutoDetectSources(connections[0].id);
     }
   }, [

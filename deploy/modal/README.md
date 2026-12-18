@@ -29,7 +29,18 @@ Telemetry still lives in Hotdata. Run everything from the repo root.
 
 ## Caveats
 
-- The DumboDB tunnel host and port change when the container restarts; a running `web` keeps the old address until it scales to zero or is redeployed.
+- The DumboDB tunnel host and port change when the container restarts (every `modal deploy`).
+  A `web` container exits on its own within ~10s of the Dict address changing
+  (`_exit_when_dumbodb_moves` in `app.py`) and Modal starts a fresh one, so a request in flight
+  at that moment returns a 500. Containers started before that code existed can keep the old
+  address and return 503 until stopped (`modal container stop --yes <id>`; never the DumboDB one).
   `gen_pki.py` certificates cover `*.modal.host`.
+- `FRONTEND_URL` must be the https `web` URL. Modal's proxy forwards `X-Forwarded-Proto: http`, so
+  the API treats the request as https itself (`api-app.ts`); without that the secure session
+  cookie is dropped and login yields no session.
+- Deploys: `pip install -U modal`, set `MODAL_TOKEN_ID` / `MODAL_TOKEN_SECRET`, then
+  `modal deploy deploy/modal/app.py` from a checkout of `main` (a build takes 5-7 minutes). Nothing
+  deploys automatically on merge.
+- Data persists across deploys: DumboDB stores it on Volume `clickstack-dumbodb-data`.
 - Backups for DumboDB are still not set up (issue #31).
 - Tested on Modal (Dec 2026): image build, `web` (UI + API), `ingest` auth, both crons, and DumboDB over the TCP tunnel. Not tested: sending real telemetry to Hotdata, or alerts with real data.

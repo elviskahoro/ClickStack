@@ -23,7 +23,19 @@ How it works:
   (`packages/common-utils/src/clickhouse/hotdata.ts`).
 - The browser posts to `/api/hotdata-proxy` with the connection id; the API runs
   the query so the key stays server-side.
-- `DESCRIBE` and `system.tables` are answered from `information_schema`.
+- `DESCRIBE` and `system.tables` are answered from `information_schema`, including when
+  identifier params arrive quoted (`"system"."tables"`). The onboarding checklist's
+  `sum(total_rows)` is answered by counting the source tables; `EXPLAIN ESTIMATE` returns an empty
+  success, since ClickStack only checks that it runs.
+- Hotdata returns column names and no types, and names unaliased expressions its own way. The client
+  renames columns from the SELECT text (like ClickHouse) and, for columns with no values, types
+  them from the SELECT list (aggregates are numeric, `__hdx_time_bucket` and `Timestamp` are
+  DateTime). Without that, charts over an empty window throw and the results table shows raw
+  strings.
+- The results table reads `JSONCompactEachRowWithNamesAndTypes` as a names row, a types row, then
+  one array per row; `HotdataResultSet.stream()` emits that shape.
+- Queries tied to a connection wait for the connection list (`ensureHotdataConnectionIds`) so the
+  browser never sends a Hotdata query to the ClickHouse proxy (404).
 - Known upstream gaps and the interim rewrites (`hotdataRewrites.ts`) are
   tracked as issues in this repo, each mirroring a `hotdata-dev/hotdata-cli`
   issue.

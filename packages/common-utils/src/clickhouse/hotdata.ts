@@ -1,4 +1,5 @@
 import type { BaseResultSet, DataFormat } from '@clickhouse/client-common';
+import { z } from 'zod/v3';
 
 import {
   emptyColumnTypeHints,
@@ -34,6 +35,23 @@ export type HotdataQueryResponse = {
   /** Set by the client from the SELECT list; used when a column has no values. */
   column_type_hints?: (string | undefined)[];
 };
+
+const hotdataQueryResponseSchema = z.object({
+  columns: z.array(z.string()),
+  rows: z.array(z.array(z.unknown())),
+  row_count: z.number(),
+  total_row_count: z.number().optional(),
+  truncated: z.boolean().optional(),
+  execution_time_ms: z.number().optional(),
+  query_run_id: z.string().optional(),
+  column_type_hints: z.array(z.string().optional()).optional(),
+});
+
+const errorEnvelopeSchema = z.object({
+  error: z
+    .object({ message: z.string().optional(), code: z.string().optional() })
+    .optional(),
+});
 
 const DEFAULT_API_URL = 'https://api.hotdata.dev/v1';
 
@@ -161,14 +179,13 @@ export class HotdataResultSet {
     });
   }
 
-  async json<T = unknown>(): Promise<T> {
+  private jsonBody() {
     const { rows } = this.res;
     const f = this.format;
-    if (f === 'JSONEachRow') return this.objects() as T;
-    if (f === 'JSONCompactEachRow') return rows as T;
-    const meta = this.columnMeta();
+    if (f === 'JSONEachRow') return this.objects();
+    if (f === 'JSONCompactEachRow') return rows;
     const base = {
-      meta,
+      meta: this.columnMeta(),
       rows: this.res.row_count,
       rows_before_limit_at_least: this.res.total_row_count,
       statistics: {
@@ -177,19 +194,25 @@ export class HotdataResultSet {
         bytes_read: 0,
       },
     };
-    if (f === 'JSONCompact') return { ...base, data: rows } as T;
-    return { ...base, data: this.objects() } as T;
+    if (f === 'JSONCompact') return { ...base, data: rows };
+    return { ...base, data: this.objects() };
+  }
+
+  async json<T = unknown>(): Promise<T> {
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- BaseResultSet.json<T> contract; shape is fixed per format by jsonBody
+    return this.jsonBody() as unknown as T;
   }
 
   async text(): Promise<string> {
     const f = this.format;
     if (f.startsWith('JSON')) {
       if (f.endsWith('EachRow')) {
-        return (await this.json<unknown[]>())
+        const body = this.jsonBody();
+        return (Array.isArray(body) ? body : [])
           .map(r => JSON.stringify(r))
           .join('\n');
       }
-      return JSON.stringify(await this.json());
+      return JSON.stringify(this.jsonBody());
     }
     // TabSeparated* family
     return this.res.rows
@@ -424,20 +447,30 @@ export class HotdataClient extends BaseClickhouseClient {
       }),
       signal: abort_signal,
     });
-    const body: any = await res.json().catch(() => ({}));
-    if (!res.ok || body.error) {
+    const raw: unknown = await res.json().catch(() => ({}));
+    const env = errorEnvelopeSchema.safeParse(raw);
+    const err = env.success ? env.data.error : undefined;
+    if (!res.ok || err) {
       throw new HotdataQueryError(
-        body?.error?.message ?? `Hotdata query failed (HTTP ${res.status})`,
+        err?.message ?? `Hotdata query failed (HTTP ${res.status})`,
         res.status,
-        body?.error?.code,
+        err?.code,
       );
     }
+    const parsed = hotdataQueryResponseSchema.safeParse(raw);
+    if (!parsed.success) {
+      throw new HotdataQueryError(
+        'Hotdata returned a malformed query response',
+        res.status,
+      );
+    }
+    const body = parsed.data;
     const items = selectListItems(inlined.sql);
-    if (items && items.length === body.columns?.length) {
+    if (items && items.length === body.columns.length) {
       body.columns = items.map(i => i.name);
       body.column_type_hints = emptyColumnTypeHints(items);
     }
-    return body as HotdataQueryResponse;
+    return body;
   }
 
   protected async __query<Format extends DataFormat>({

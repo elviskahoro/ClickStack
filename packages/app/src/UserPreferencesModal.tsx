@@ -87,6 +87,7 @@ export const UserPreferencesModal = ({
   const [crtVisible, setCrtVisible] = React.useState(false);
   React.useEffect(() => {
     if (!opened) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- resets CRT unlock state when the modal closes and latches it when CRT mode turns on
       setCrtUnlocked(false);
       setCrtVisible(false);
     } else if (userPreferences.crtMode) {
@@ -194,10 +195,8 @@ export const UserPreferencesModal = ({
           <Select
             value={userPreferences.colorMode}
             onChange={value =>
-              value &&
-              setUserPreference({
-                colorMode: value as UserPreferences['colorMode'],
-              })
+              (value === 'light' || value === 'dark' || value === 'system') &&
+              setUserPreference({ colorMode: value })
             }
             data={OPTIONS_COLOR_MODE}
             allowDeselect={false}

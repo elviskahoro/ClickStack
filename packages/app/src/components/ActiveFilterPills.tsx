@@ -290,6 +290,7 @@ export const ActiveFilterPills = memo(function ActiveFilterPills({
         const isInvalid = invalidFields?.has(pill.field) ?? false;
         return (
           <SearchFilterPill
+            // oxlint-disable-next-line @eslint-react/no-array-index-key -- index disambiguates pills that repeat the same field, type and value
             key={`${pill.field}-${pill.type}-${pill.value}-${i}`}
             pill={pill}
             isInvalid={isInvalid}

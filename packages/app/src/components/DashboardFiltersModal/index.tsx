@@ -56,6 +56,7 @@ const DashboardFiltersModal = ({
 
   useEffect(() => {
     if (opened) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- clears the inline edit state each time the modal opens
       setEditState(undefined);
     }
   }, [opened]);

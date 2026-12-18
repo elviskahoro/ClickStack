@@ -105,6 +105,7 @@ export default function ContextSubpanel({
   const showCustomSearch = activePreset === 'custom';
 
   useEffect(() => {
+    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- resets filter selection, preset and form values whenever the source row changes
     setSelectedFilterIds([]);
     setActivePreset('all');
     reset({

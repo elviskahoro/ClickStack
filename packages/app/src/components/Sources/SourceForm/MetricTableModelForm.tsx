@@ -52,6 +52,7 @@ export function MetricTableModelForm({
 
   useEffect(() => {
     for (const [_key, _value] of Object.entries(OTEL_CLICKHOUSE_EXPRESSIONS)) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form path built at runtime from the metric type
       setValue(_key as any, _value);
     }
   }, [setValue]);
@@ -183,6 +184,7 @@ export function MetricTableModelForm({
       (metricTables as Partial<Record<MetricsDataType, string>>) ?? {},
     );
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Object.entries widens keys to string; matched is keyed by MetricsDataType
     const entries = Object.entries(matched) as [MetricsDataType, string][];
 
     // The unified `series` table isn't a MetricsDataType, so it's matched
@@ -237,6 +239,7 @@ export function MetricTableModelForm({
         // `keepDirtyValues` only preserves fields RHF considers dirty, and
         // plain setValue() doesn't mark a field dirty on its own. Without
         // this, an autofilled table can silently revert to empty later.
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form path built at runtime from the metric type
         setValue(path as any, tableName, { shouldDirty: true });
       }
 

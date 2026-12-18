@@ -216,7 +216,9 @@ test.describe('Kubernetes Dashboard', { tag: ['@kubernetes'] }, () => {
         const sortIcon = k8sPage.getSortIcon(header);
 
         // Verify no sort icon initially (unless specified)
+        // oxlint-disable-next-line playwright/no-conditional-in-test -- e2e test branches on optional UI state; restructuring changes coverage
         if (!column.hasInitialSort) {
+          // oxlint-disable-next-line playwright/no-conditional-expect -- e2e test branches on optional UI state; restructuring changes coverage
           await expect(sortIcon).toHaveCount(0);
         }
 

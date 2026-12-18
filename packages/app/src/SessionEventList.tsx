@@ -228,6 +228,7 @@ export const SessionEventList = ({
   const parentRef = React.useRef<HTMLDivElement>(null);
 
   // The virtualizer
+  // oxlint-disable-next-line react-hooks-js/incompatible-library -- useVirtualizer returns unmemoizable functions; used as documented by TanStack Virtual
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parentRef.current,

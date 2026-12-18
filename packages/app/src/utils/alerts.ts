@@ -160,6 +160,7 @@ export function toFormAlertChannels(alert: {
   channel?: { type?: string | null; webhookId?: string } | null;
   channels?: { type?: string | null; webhookId?: string }[] | null;
 }): NonNullable<Alert['channels']> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- webhookId default fills the only optional field; result matches the form channel type
   return toAlertChannels(alert).map(c => ({
     ...c,
     webhookId: c.webhookId ?? '',

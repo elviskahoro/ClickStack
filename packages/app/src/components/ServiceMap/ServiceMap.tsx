@@ -169,6 +169,7 @@ function ServiceMapPresentation({
   // at the same zero-intensity color.
   useEffect(() => {
     if (metric === 'latency' && !hasLatencyData) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- falls back to errorRate when the active metric loses its data after a refetch
       setMetric('errorRate');
     }
   }, [metric, hasLatencyData]);
@@ -177,6 +178,7 @@ function ServiceMapPresentation({
     // Skip the layout entirely for an oversized map; dagre on thousands of
     // nodes is what locks the tab, not the query.
     if (tooLarge) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- runs the dagre layout (expensive) and publishes nodes and edges; skipped for oversized maps
       setNodes([]);
       setEdges([]);
       return;

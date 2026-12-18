@@ -182,6 +182,7 @@ function usePatterns({
 
       const logs =
         sampleRows?.data.map(row => {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ClickHouse row values are any; the pattern column is a string
           return stripAnsi(row[PATTERN_COLUMN_ALIAS] as string);
         }) ?? [];
 
@@ -299,7 +300,9 @@ export function useGroupedPatterns({
       const lastRow = rows.at(-1);
       const reconstructedPattern = lastRow
         ? reconstructTemplate(
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ClickHouse row values are any; the pattern column is a string
             stripAnsi((lastRow[PATTERN_COLUMN_ALIAS] ?? '') as string),
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ClickHouse row values are any; the pattern column is a string
             (lastRow.__hdx_pattern ?? '') as string,
           )
         : undefined;

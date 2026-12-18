@@ -231,8 +231,11 @@ export function MetricNameSelect({
       onChange={value => {
         const [_metricName, _metricType] = value?.split(SEPARATOR) ?? [];
         setMetricName(_metricName ?? '');
-        if (_metricType) {
-          setMetricType(_metricType.toLowerCase() as MetricsDataType);
+        const nextMetricType = Object.values(MetricsDataType).find(
+          type => type === _metricType?.toLowerCase(),
+        );
+        if (nextMetricType) {
+          setMetricType(nextMetricType);
         }
       }}
       onFocus={onFocus}

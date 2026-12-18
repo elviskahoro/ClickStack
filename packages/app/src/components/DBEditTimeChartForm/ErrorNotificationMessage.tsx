@@ -17,6 +17,7 @@ export const ErrorNotificationMessage = ({
       icon={<IconX size={14} style={{ verticalAlign: 'middle' }} />}
     >
       {errors.map(({ message }, index) => (
+        // oxlint-disable-next-line @eslint-react/no-array-index-key -- error messages have no ids and can repeat; list is static per render
         <List.Item key={index}>{message}</List.Item>
       ))}
     </List>

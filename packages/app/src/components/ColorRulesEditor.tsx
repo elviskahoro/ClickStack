@@ -55,8 +55,6 @@ const OPERATOR_OPTIONS = [
   { value: 'neq', label: '≠' },
 ] as const;
 
-type NumericTileOperator = (typeof OPERATOR_OPTIONS)[number]['value'];
-
 /** Default rule added when the user clicks "Add rule". */
 function makeDefaultRule(): ColorRuleWithId {
   return {
@@ -98,7 +96,8 @@ function SortableRuleRow({
   const handleOperatorChange = useCallback(
     (op: string | null) => {
       if (!op) return;
-      const operator = op as NumericTileOperator;
+      const operator = OPERATOR_OPTIONS.find(o => o.value === op)?.value;
+      if (!operator) return;
       // When switching to/from 'between', reset the value to a valid shape.
       if (operator === 'between') {
         onUpdate(index, {
@@ -213,6 +212,7 @@ function SortableRuleRow({
         size="xs"
         value={typeof rule.value === 'number' ? rule.value : 0}
         onChange={v =>
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- spreading a discriminated-union rule with a numeric value keeps the union shape; TS cannot see that
           onUpdate(index, {
             ...rule,
             value: typeof v === 'number' ? v : 0,

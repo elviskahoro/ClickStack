@@ -97,6 +97,7 @@ export default function PatternSidePanel({
   const [showAll, setShowAll] = React.useState(false);
 
   React.useEffect(() => {
+    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- collapses the show-all list when the selected pattern changes
     setShowAll(false);
   }, [pattern]);
 

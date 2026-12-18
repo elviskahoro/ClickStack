@@ -88,6 +88,7 @@ export const AlertPreviewChart = ({
   // Cast to ChartConfigWithDateRange because the builder widens `dateRange`
   // to optional, but it's always set here via `intervalToDateRange`.
   const config = useMemo<ChartConfigWithDateRange>(() => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the builder widens dateRange to optional, but it is always set here via intervalToDateRange
     const chartConfig = buildSearchChartConfig(source, {
       where,
       whereLanguage,

@@ -157,6 +157,7 @@ const getCurlBodyString = function (body?: string): string {
 const getCurlOptions = function (options?: CurlAdditionalOptions): string {
   let result = '';
   if (options) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
     (Object.keys(options) as Array<keyof CurlAdditionalOptions>).forEach(
       (key: keyof CurlAdditionalOptions) => {
         const kebabKey = key.replace(

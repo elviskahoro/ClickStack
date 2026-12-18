@@ -94,6 +94,7 @@ export function MetricNameTree({
   const wasSearchingRef = useRef(false);
   useEffect(() => {
     if (isSearching) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- expands all groups while searching; gated on a searching transition via a ref
       setExpandedState(
         Object.fromEntries(collectGroupValues(nodes).map(v => [v, true])),
       );

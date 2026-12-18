@@ -33,6 +33,7 @@ export function heatmapPaths(opts: {
         _arc,
       ) => {
         // mode 2 data format is not supported in types properly
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- uPlot types series data as unknown; the heatmap plot always supplies HeatmapPlotData
         const d = u.data[seriesIdx] as unknown as HeatmapPlotData;
         const [xs, ys, , x0s, x1s, y0s, y1s] = d;
 

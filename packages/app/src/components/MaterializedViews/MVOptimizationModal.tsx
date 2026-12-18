@@ -111,6 +111,7 @@ export default function MVOptimizationModal({
                           materialized view for the following reason(s):
                         </Text>
                         {explanation.errors.map((error, idx) => (
+                          // oxlint-disable-next-line @eslint-react/no-array-index-key -- explanation errors are plain strings that can repeat; list is static
                           <Text size="sm" key={idx} mt="xs">
                             {error}
                           </Text>

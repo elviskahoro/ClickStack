@@ -57,9 +57,12 @@ test.describe('Team Settings Page', { tag: ['@team', '@full-stack'] }, () => {
     });
 
     await test.step('Verify access tab content when available', async () => {
+      // oxlint-disable-next-line playwright/no-conditional-in-test -- e2e test branches on optional UI state; restructuring changes coverage
       if (await teamPage.hasAccessTab()) {
+        // oxlint-disable-next-line playwright/no-conditional-expect -- e2e test branches on optional UI state; restructuring changes coverage
         await expect(teamPage.accessTab).toBeVisible();
         await teamPage.openAccessTab();
+        // oxlint-disable-next-line playwright/no-conditional-expect -- e2e test branches on optional UI state; restructuring changes coverage
         await expect(teamPage.securityPolicies).toBeVisible();
       }
     });

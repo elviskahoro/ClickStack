@@ -228,6 +228,7 @@ export function PropertyComparisonChart({
               >
                 {chartData.map((entry, index) => (
                   <Cell
+                    // oxlint-disable-next-line @eslint-react/no-array-index-key -- recharts Cells are positional and match chartData by index
                     key={`out-${index}`}
                     fill={
                       entry.isOther
@@ -248,6 +249,7 @@ export function PropertyComparisonChart({
                 >
                   {chartData.map((entry, index) => (
                     <Cell
+                      // oxlint-disable-next-line @eslint-react/no-array-index-key -- recharts Cells are positional and match chartData by index
                       key={`in-${index}`}
                       fill={
                         entry.isOther

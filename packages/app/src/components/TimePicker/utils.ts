@@ -199,10 +199,12 @@ export function getRelativeTimeOptionLabel(value: number) {
   if (value === LIVE_TAIL_DURATION_MS) {
     return LIVE_TAIL_TIME_QUERY;
   }
-  const option = RELATIVE_TIME_OPTIONS.find(
-    option => option !== 'divider' && option[1] === value,
-  ) as [string, number, boolean] | undefined;
-  return option ? option[0] : undefined;
+  for (const option of RELATIVE_TIME_OPTIONS) {
+    if (option !== 'divider' && option[1] === value) {
+      return option[0];
+    }
+  }
+  return undefined;
 }
 
 export const DURATION_OPTIONS = [

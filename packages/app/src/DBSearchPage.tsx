@@ -535,6 +535,7 @@ function SaveSearchModalComponent({
   // Update tags when savedSearch changes
   useEffect(() => {
     if (savedSearch?.tags) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- blanks the displayed timer at the start of a user-initiated search cycle, driven by a ref transition
       setTags(savedSearch.tags);
     }
   }, [savedSearch]);
@@ -662,6 +663,7 @@ function SaveSearchModalComponent({
                   </Text>
                   <Stack gap="xs">
                     {searchedConfig.filters.map((filter, idx) => (
+                      // oxlint-disable-next-line @eslint-react/no-array-index-key -- filters are plain objects without ids and are replaced wholesale on every search
                       <Text key={idx} size="xs" c="dimmed">
                         {filter.type === 'sql_ast'
                           ? `${filter.left} ${filter.operator} ${filter.right}`
@@ -772,6 +774,7 @@ function useLiveUpdate({
       if (!pause) {
         refresh();
       }
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- resyncs editable tags from the loaded saved search; user edits must survive until it changes
       setRefreshOnVisible(false);
     }
   }, [refreshOnVisible, isDocumentVisible, pause, refresh]);
@@ -1009,6 +1012,7 @@ export function useSearchTelemetry({
         // live tail we keep the previous value so it doesn't flicker between
         // background refreshes.
         if (!isLive) {
+          // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- one-shot flag reset after refreshing on tab refocus; paired with the refresh side effect
           setCompletedSearch(null);
         }
       }
@@ -1355,6 +1359,7 @@ function DBSearchPageContent() {
         source: savedSearch.source,
         where: savedSearch.where,
         select: savedSearch.select,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's URL state (SearchConfig) models only sql and lucene, narrower than the saved search's language type
         whereLanguage: savedSearch.whereLanguage as 'sql' | 'lucene',
         filters: savedSearch.filters ?? [],
         orderBy: savedSearch.orderBy ?? '',
@@ -2457,9 +2462,16 @@ function DBSearchPageContent() {
       return;
     }
     if (inputSource) {
-      window.location.assign(`${router.basePath}/team#source-${inputSource}`);
+      window.location.assign(
+        new URL(
+          `${router.basePath}/team#source-${inputSource}`,
+          window.location.origin,
+        ).href,
+      );
     } else {
-      window.location.assign(`${router.basePath}/team`);
+      window.location.assign(
+        new URL(`${router.basePath}/team`, window.location.origin).href,
+      );
     }
   }, [inputSource, setModelFormExpanded]);
 
@@ -2474,7 +2486,9 @@ function DBSearchPageContent() {
   const onManageSources = useMemo(() => {
     if (IS_LOCAL_MODE) return undefined;
     return () => {
-      window.location.assign(`${router.basePath}/team`);
+      window.location.assign(
+        new URL(`${router.basePath}/team`, window.location.origin).href,
+      );
     };
   }, []);
 
@@ -3168,7 +3182,7 @@ function DBSearchPageContent() {
                               </Grid.Col>
                               <Grid.Col span={10}>
                                 <SQLPreview
-                                  data={`${chartConfig.select as string}`}
+                                  data={String(chartConfig.select)}
                                   formatData={false}
                                 />
                               </Grid.Col>

@@ -101,6 +101,7 @@ export function EditInlineAlertModal({
 
   React.useEffect(() => {
     if (!opened) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- clears the dirty flag when the modal closes
       setIsDirty(false);
     }
   }, [opened]);

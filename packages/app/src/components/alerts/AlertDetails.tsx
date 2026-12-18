@@ -77,6 +77,7 @@ export function AlertNote({ note }: { note: string }) {
                   />
                 ),
                 img: props => (
+                  // oxlint-disable-next-line next/no-img-element -- markdown note images have arbitrary external URLs and sizes; next/image needs known hosts and dimensions
                   <img {...props} referrerPolicy="no-referrer" loading="lazy" />
                 ),
               }}

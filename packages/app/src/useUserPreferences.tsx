@@ -77,12 +77,11 @@ function isUserPreferences(obj: unknown): obj is UserPreferences {
     return false;
   }
 
-  const mode = (obj as { colorMode: unknown }).colorMode;
-  return (
-    'colorMode' in obj &&
-    typeof mode === 'string' &&
-    (mode === 'light' || mode === 'dark' || mode === 'system')
-  );
+  if (!('colorMode' in obj)) {
+    return false;
+  }
+  const mode = obj.colorMode;
+  return mode === 'light' || mode === 'dark' || mode === 'system';
 }
 
 /**
@@ -317,6 +316,7 @@ export function SystemColorSchemeScript() {
   const scriptContent = `(function(){var k='${STORAGE_KEY}';try{var r=localStorage.getItem(k);var p=r?JSON.parse(r):null;var m=p&&p.colorMode;var s='dark';if(m==='light'||m==='dark')s=m;else if(typeof window.matchMedia!=='undefined'&&window.matchMedia('(prefers-color-scheme: dark)').matches)s='dark';else s='light';document.documentElement.setAttribute('data-mantine-color-scheme',s);}catch(e){}})();`;
   return (
     <script
+      // oxlint-disable-next-line @eslint-react/dom/no-dangerously-set-innerhtml -- inline script runs before hydration to set the color scheme and avoid a flash; content is a constant plus the storage key
       dangerouslySetInnerHTML={{ __html: scriptContent }}
       suppressHydrationWarning
     />

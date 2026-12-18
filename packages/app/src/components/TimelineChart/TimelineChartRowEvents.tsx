@@ -86,6 +86,7 @@ export const TimelineChartRowEvents = memo(function (
           >
             {event.markers?.map((marker, idx) => (
               <TimelineSpanEventMarker
+                // oxlint-disable-next-line @eslint-react/no-array-index-key -- markers have no ids; scoped by event id and position
                 key={`${event.id}-marker-${idx}`}
                 marker={marker}
                 eventStart={event.start}

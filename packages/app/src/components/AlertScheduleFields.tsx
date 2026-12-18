@@ -66,12 +66,14 @@ export function AlertScheduleFields<T extends FieldValues>({
   useEffect(() => {
     const normalizedOffset = scheduleOffsetMinutes ?? 0;
     if (!showScheduleOffsetInput && normalizedOffset !== 0) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form PathValue depends on the caller's generic form type; the offset field is always a number
       setValue(scheduleOffsetName, 0 as PathValue<T, FieldPath<T>>, {
         shouldValidate: true,
       });
       return;
     }
     if (hasScheduleStartAtAnchor && normalizedOffset > 0) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- react-hook-form PathValue depends on the caller's generic form type; the offset field is always a number
       setValue(scheduleOffsetName, 0 as PathValue<T, FieldPath<T>>, {
         shouldValidate: true,
       });

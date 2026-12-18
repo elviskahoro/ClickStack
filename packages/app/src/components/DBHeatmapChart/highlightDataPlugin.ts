@@ -57,6 +57,7 @@ export function highlightDataPlugin({
           return;
         }
 
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- uPlot types series data as unknown; the heatmap plot always supplies HeatmapPlotData
         const [xs, ys, counts, x0s, x1s, y0s, y1s] = u
           .data[1] as unknown as HeatmapPlotData;
 

@@ -11,7 +11,8 @@ export const HDX_LOCAL_DEFAULT_CONNECTIONS = env(
 export const HDX_LOCAL_DEFAULT_SOURCES = env(
   'NEXT_PUBLIC_HDX_LOCAL_DEFAULT_SOURCES',
 );
-const NODE_ENV = process.env.NODE_ENV as string;
+const NODE_ENV = process.env.NODE_ENV;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- exported as `string` for callers; unset in client bundles, so cannot be narrowed here
 export const HDX_API_KEY = process.env.HYPERDX_API_KEY as string; // for nextjs server
 export const HDX_SERVICE_NAME =
   process.env.NEXT_PUBLIC_OTEL_SERVICE_NAME ?? 'hdx-oss-dev-app';

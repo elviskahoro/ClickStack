@@ -79,10 +79,12 @@ export const KeyboardShortcutsModal = ({
     >
       <Stack gap={0} data-testid="keyboard-shortcuts-modal">
         {SHORTCUTS.map(({ keys, label, keyJoin = 'chord' }, rowIndex) => (
+          // oxlint-disable-next-line @eslint-react/no-array-index-key -- static shortcut table; labels and key combos repeat across rows
           <React.Fragment key={rowIndex}>
             <Group justify="space-between" wrap="nowrap" gap="md" py="sm">
               <Group gap={4} wrap="nowrap">
                 {keys.map((key, i) => (
+                  // oxlint-disable-next-line @eslint-react/no-array-index-key -- static shortcut table; labels and key combos repeat across rows
                   <React.Fragment key={`${rowIndex}-${i}-${key}`}>
                     {i > 0 && (
                       <Text span size="xs" c="dimmed" tt="lowercase" px={2}>

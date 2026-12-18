@@ -406,6 +406,7 @@ const TimePickerComponent = ({
               <Stack gap={0} p="xs">
                 {relativeTimeOptions.map((item, index) => {
                   if (item === 'divider') {
+                    // oxlint-disable-next-line @eslint-react/no-array-index-key -- static option list with repeated dividers
                     return <Separator key={index} size="sm" />;
                   }
                   const isDisabledForLiveTail =

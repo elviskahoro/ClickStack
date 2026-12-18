@@ -62,6 +62,7 @@ export default function AISummarizePatternButton({
 
   // Reset when pattern changes.
   useEffect(() => {
+    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- clears the previous summary and request state when the pattern prop changes
     setResult(null);
     setIsOpen(false);
     setIsGenerating(false);

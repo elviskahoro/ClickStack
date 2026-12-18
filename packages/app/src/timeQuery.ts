@@ -112,6 +112,7 @@ export function useTimeQuery({
     // Only trigger this once when the qparams have loaded
     if (isReady && !prevIsReady) {
       if (inputTimeQuery != '') {
+        // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- one-time sync of the time input from URL params once the router is ready
         setDisplayedTimeInputValue(inputTimeQuery);
       } else if (_timeRangeQuery.from != null && _timeRangeQuery.to != null) {
         // If we're missing the time range query, let's parse it from the input time query
@@ -284,6 +285,7 @@ export function useTimeQuery({
     let interval: NodeJS.Timeout | undefined = undefined;
 
     if (isLive) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- seeds and refreshes the live-tail range on an interval while live
       refreshLiveTailTimeRange();
       interval = setInterval(
         refreshLiveTailTimeRange,
@@ -466,6 +468,7 @@ export function useNewTimeQuery({
       const start = new Date(from);
       const end = new Date(to);
       if (isValid(start) && isValid(end)) {
+        // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- applies URL time params to local range state once the router is ready
         setSearchedTimeRange([start, end]);
         const relativeInterval =
           showRelativeInterval && getRelativeInterval(start, end);

@@ -300,6 +300,7 @@ export default function SyntaxReferenceModal({
 
   // Sync tab when the modal opens or caller switches language externally
   useEffect(() => {
+    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- resets the language tab to the caller's language each time the modal opens
     if (opened) setLanguage(initialLanguage);
   }, [opened, initialLanguage]);
 

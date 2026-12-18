@@ -94,6 +94,7 @@ export function SourcesList({
     expandedFromHashRef.current = sourceId;
 
     // Expand the source
+    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- expands the source named in the URL hash once, then scrolls it into view
     setEditedSourceId(sourceId);
 
     // Scroll the source into view.

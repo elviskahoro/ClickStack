@@ -122,9 +122,12 @@ test.describe('Sources Functionality', { tag: ['@sources'] }, () => {
     await expect(searchPage.createNewSourceItem).toBeVisible();
 
     // `Manage sources` is wired only in non-local (full-stack) mode.
+    // oxlint-disable-next-line playwright/no-conditional-in-test -- e2e test branches on optional UI state; restructuring changes coverage
     if (process.env.E2E_FULLSTACK === 'true') {
+      // oxlint-disable-next-line playwright/no-conditional-expect -- e2e test branches on optional UI state; restructuring changes coverage
       await expect(searchPage.manageSourcesItem).toBeVisible();
     } else {
+      // oxlint-disable-next-line playwright/no-conditional-expect -- e2e test branches on optional UI state; restructuring changes coverage
       await expect(searchPage.manageSourcesItem).toHaveCount(0);
     }
   });
@@ -133,6 +136,7 @@ test.describe('Sources Functionality', { tag: ['@sources'] }, () => {
     'should show the correct source form when modal is open',
     { tag: ['@sources'] },
     async () => {
+      // oxlint-disable-next-line playwright/no-skipped-test -- e2e test branches on optional UI state; restructuring changes coverage
       test.skip(
         process.env.E2E_FULLSTACK === 'true',
         'Skipping source form tests in fullstack mode due to UI differences',
@@ -140,6 +144,7 @@ test.describe('Sources Functionality', { tag: ['@sources'] }, () => {
       for (const sourceData of editableSourcesData) {
         await test.step(`Verify ${sourceData.name} fields`, async () => {
           // Demo Logs is selected by default, so we don't need to select it again
+          // oxlint-disable-next-line playwright/no-conditional-in-test -- e2e test branches on optional UI state; restructuring changes coverage
           if (sourceData.name !== 'Demo Logs') {
             await searchPage.selectSource(sourceData.name);
           }
@@ -319,7 +324,9 @@ test.describe('Sources Functionality', { tag: ['@sources'] }, () => {
         'updatedAt',
       ]);
       for (const key of Object.keys(sourceBefore)) {
+        // oxlint-disable-next-line playwright/no-conditional-in-test -- e2e test branches on optional UI state; restructuring changes coverage
         if (serverManagedKeys.has(key)) continue;
+        // oxlint-disable-next-line playwright/no-conditional-in-test -- e2e test branches on optional UI state; restructuring changes coverage
         if (sourceBefore[key] == null) continue;
         expect(sourceAfter).toHaveProperty(key);
       }

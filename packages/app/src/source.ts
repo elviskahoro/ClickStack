@@ -362,6 +362,7 @@ export async function inferTableSourceConfig({
   };
 
   if (kind === SourceKind.Promql) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- baseConfig is exactly the promql stripped-source shape
     return baseConfig as TStrippedSource<TPromqlSource>;
   }
 

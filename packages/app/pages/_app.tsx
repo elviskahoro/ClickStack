@@ -38,6 +38,7 @@ import 'uplot/dist/uPlot.min.css';
 // Polyfill crypto.randomUUID for non-HTTPS environments
 if (typeof crypto !== 'undefined' && !crypto.randomUUID) {
   crypto.randomUUID =
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Next's polyfill target needs the template-literal UUID type; crypto.randomUUID returns exactly that shape
     randomUUID as () => `${string}-${string}-${string}-${string}-${string}`;
 }
 

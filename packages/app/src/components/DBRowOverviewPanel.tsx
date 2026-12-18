@@ -523,6 +523,7 @@ export function RowOverviewPanel({
                     }
                     displayedKey={key}
                     name={`${'resourceAttributesExpression' in source ? source.resourceAttributesExpression : ''}.${key}`}
+                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- row values are unknown from ClickHouse; the viewer stringifies them
                     value={value as string}
                   />
                 ))}

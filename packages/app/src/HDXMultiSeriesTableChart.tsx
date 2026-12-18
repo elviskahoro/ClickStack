@@ -395,6 +395,7 @@ export const Table = ({
         };
   }, [enableClientSideSorting, onSortingChange, sorting]);
 
+  // oxlint-disable-next-line react-hooks-js/incompatible-library -- useReactTable returns unmemoizable functions; used as documented by TanStack Table
   const table = useReactTable({
     data: truncatedData,
     columns: reactTableColumns,

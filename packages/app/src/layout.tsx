@@ -37,6 +37,7 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
     'opened',
   );
   const [hasMounted, setHasMounted] = React.useState(false); // prevents banner flash
+  // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- mounted flag so the banner renders only after hydration, avoiding a server/client mismatch
   React.useEffect(() => setHasMounted(true), []);
   const kioskQueryValue = router.query.kiosk;
   const isDashboardKioskMode =

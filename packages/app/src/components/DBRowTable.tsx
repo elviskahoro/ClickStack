@@ -1063,10 +1063,10 @@ export const RawLogTable = memo(
               [styles.muted]: variant === 'muted',
             })}
             onScroll={e => {
-              fetchMoreOnBottomReached(e.target as HTMLDivElement);
+              fetchMoreOnBottomReached(e.currentTarget);
 
-              if (e.target != null) {
-                const { scrollTop } = e.target as HTMLDivElement;
+              if (e.currentTarget != null) {
+                const { scrollTop } = e.currentTarget;
                 onScroll?.(scrollTop);
               }
             }}
@@ -1096,19 +1096,17 @@ export const RawLogTable = memo(
                       {headerGroup.headers.map((header, headerIndex) => {
                         const isLast =
                           headerIndex === headerGroup.headers.length - 1;
+                        const removableColumn =
+                          header.column.columnDef.meta?.column;
                         return (
                           <TableHeader
                             key={header.id}
                             header={header}
                             isLast={isLast}
                             onRemoveColumn={
-                              onRemoveColumn &&
-                              (header.column.columnDef.meta as any)?.column
+                              onRemoveColumn && removableColumn
                                 ? () => {
-                                    onRemoveColumn(
-                                      (header.column.columnDef.meta as any)
-                                        ?.column,
-                                    );
+                                    onRemoveColumn(removableColumn);
                                   }
                                 : undefined
                             }
@@ -1290,9 +1288,8 @@ export const RawLogTable = memo(
                             .getVisibleCells()
                             .slice(showExpandButton ? 1 : 0) // Skip expand
                             .map(cell => {
-                              const columnCustomClassName = (
-                                cell.column.columnDef.meta as any
-                              )?.className;
+                              const columnCustomClassName =
+                                cell.column.columnDef.meta?.className;
                               const columnSize = cell.column.getSize();
                               const cellValue = cell.getValue<any>();
 
@@ -1325,13 +1322,12 @@ export const RawLogTable = memo(
                                       wrapLinesEnabled={wrapLinesEnabled}
                                       tableContainerRef={tableContainerRef}
                                       {...getCellFilter(
-                                        (cell.column.columnDef.meta as any)
-                                          ?.column,
+                                        cell.column.columnDef.meta?.column,
                                         cellValue,
                                       )}
                                       isChart={
-                                        (cell.column.columnDef.meta as any)
-                                          ?.column === '__hdx_pattern_trend'
+                                        cell.column.columnDef.meta?.column ===
+                                        '__hdx_pattern_trend'
                                       }
                                     >
                                       {flexRender(

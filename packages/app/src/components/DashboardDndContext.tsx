@@ -51,6 +51,7 @@ export function DashboardDndProvider({
   );
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- dnd-kit data is untyped; only our draggables set it
     setActiveDrag((event.active.data.current as DragData) ?? null);
   }, []);
 
@@ -60,9 +61,11 @@ export function DashboardDndProvider({
       setActiveDrag(null);
       if (!over) return;
 
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- dnd-kit data is untyped; only our draggables set it
       const activeData = active.data.current as DragData | undefined;
       if (!activeData) return;
 
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- dnd-kit data is untyped; only our draggables set it
       const overData = over.data.current as DragData | undefined;
       if (
         overData?.type === 'container' &&

@@ -28,6 +28,7 @@ import {
   runWithTimeout,
   type TimeoutOutcome,
 } from '@/mcp/utils/timeout';
+import { getProp, setProp } from '@/utils/common';
 import logger from '@/utils/logger';
 import { trimToolResponse } from '@/utils/trimToolResponse';
 
@@ -70,7 +71,7 @@ function pickRepresentativeMetricTable(
   metricTables: MetricTable,
 ): { kind: QueryableMetricKind; tableName: string } | undefined {
   for (const kind of QUERYABLE_METRIC_KINDS) {
-    const tableName = metricTables[kind];
+    const tableName = getProp(metricTables, kind);
     if (tableName) {
       return { kind, tableName };
     }
@@ -267,7 +268,7 @@ async function describeSourceSchema(
   const metricKinds =
     source.kind === SourceKind.Metric
       ? DISCOVERABLE_METRIC_KINDS.flatMap(kind => {
-          const kindTableName = source.metricTables[kind];
+          const kindTableName = getProp(source.metricTables, kind);
           return kindTableName ? [{ kind, kindTableName }] : [];
         })
       : [];
@@ -369,7 +370,11 @@ async function describeSourceSchema(
       });
       for (const { key, value } of results) {
         if (value.length > 0) {
-          lowCardinalityValues[key] = value.map(v => v.toString());
+          setProp(
+            lowCardinalityValues,
+            key,
+            value.map(v => v.toString()),
+          );
         }
       }
     } catch {
@@ -418,7 +423,11 @@ async function describeSourceSchema(
       });
       for (const { key, value } of results) {
         if (value.length > 0) {
-          mapAttributeValues[key] = value.map(v => v.toString());
+          setProp(
+            mapAttributeValues,
+            key,
+            value.map(v => v.toString()),
+          );
         }
       }
     } catch {
@@ -466,7 +475,7 @@ async function describeSourceSchema(
           // empty result after the abort may just be a cut-short lookback.
           if (samples.length > 0 || !signal.aborted) sampledKinds++;
           if (samples.length > 0) {
-            metricNames[kind] = samples;
+            setProp(metricNames, kind, samples);
             meta.metricNames = metricNames;
           }
         } catch (e) {

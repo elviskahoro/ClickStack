@@ -117,6 +117,7 @@ export function registerSaveAlert({
         channels: input.channels ?? (input.channel ? [input.channel] : []),
         interval: input.interval,
         threshold: input.threshold,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the zod enum lists exactly the AlertThresholdType string values
         thresholdType: input.thresholdType as AlertThresholdType,
         thresholdMax: input.thresholdMax,
         scheduleOffsetMinutes: input.scheduleOffsetMinutes,
@@ -192,6 +193,7 @@ export function registerSaveAlert({
       // ── Create new alert ──
       const created = await createAlert(
         mongoTeamId,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- AlertInput.source is optional but MCP_SOURCE_TO_ALERT_SOURCE is exhaustive over the validated input.source
         alertInput as Parameters<typeof createAlert>[1],
         mongoUserId,
         refs,

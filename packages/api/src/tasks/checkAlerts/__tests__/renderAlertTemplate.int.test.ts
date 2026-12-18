@@ -63,6 +63,7 @@ const mockMetadata = {
       SeverityText: { name: 'SeverityText', type: 'String' },
       ServiceName: { name: 'ServiceName', type: 'String' },
     };
+    // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
     return Promise.resolve(columnMap[column]);
   }),
   getColumns: jest.fn().mockResolvedValue([]),
@@ -678,6 +679,7 @@ describe('enriched message fields', () => {
   // not the one that fired.
   it('reports only the alerting series condition on a multi-series chart', async () => {
     const view = makeInlineView({ where: '' });
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
     const config = view.alert.chartConfig as { select: unknown[] };
     config.select = [
       {

@@ -78,14 +78,15 @@ export function createRemoteConfig(
 ): any {
   try {
     // Convert the configFiles map to the format expected by AgentConfigMap
-    const configMap: { [key: string]: any } = {};
+    const configEntries = new Map<string, any>();
 
     configFiles.forEach((content, filename) => {
-      configMap[filename] = {
+      configEntries.set(filename, {
         body: content,
         contentType: configType,
-      };
+      });
     });
+    const configMap = Object.fromEntries(configEntries);
 
     // Create the AgentConfigMap message
     const agentConfigMap = {

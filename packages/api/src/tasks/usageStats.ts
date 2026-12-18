@@ -28,6 +28,7 @@ import Connection from '@/models/connection';
 import { Source, SourceDocument } from '@/models/source';
 import Team from '@/models/team';
 import User from '@/models/user';
+import { getProp } from '@/utils/common';
 
 const USAGE_STATS_SERVICE_NAME = 'hyperdx-oss-usage-stats';
 const USAGE_STATS_URL = 'https://in-otel.hyperdx.io/v1/logs';
@@ -139,7 +140,9 @@ function extractTableNames(source: SourceDocument): string[] {
     // Cast to TMetricSource to access metricTables after kind narrowing
     const metricSource = source;
     for (const key of Object.values(MetricsDataType)) {
-      const metricTable = metricSource.metricTables?.[key];
+      const metricTable = metricSource.metricTables
+        ? getProp(metricSource.metricTables, key)
+        : undefined;
       if (!metricTable) continue;
       tables.push(metricTable);
     }

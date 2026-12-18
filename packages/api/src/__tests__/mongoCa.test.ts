@@ -13,6 +13,7 @@ describe('mongoCa', () => {
     jest.isolateModules(() => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { MONGO_CA_PATH } = require('../mongoCa');
+      // oxlint-disable-next-line security/detect-non-literal-fs-filename -- path is a trusted config/fixture directory, not user input
       expect(readFileSync(MONGO_CA_PATH, 'utf8')).toBe(
         '-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----\n',
       );

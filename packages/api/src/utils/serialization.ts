@@ -29,5 +29,6 @@ export function sendJson<TResponse>(
   res: express.Response<TResponse>,
   data: PreSerialized<TResponse>,
 ): void {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this wrapper is the one sanctioned place where PreSerialized<T> is narrowed to T, since JSON.stringify performs the conversion
   res.json(data as unknown as TResponse);
 }

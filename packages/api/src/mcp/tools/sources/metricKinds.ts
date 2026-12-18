@@ -1,5 +1,7 @@
 import { MetricsDataType } from '@hyperdx/common-utils/dist/types';
 
+import { setProp } from '@/utils/common';
+
 /**
  * Metric kinds the query renderer can translate today. Mirrors the three
  * MetricsDataType members that `translateMetricChartConfig` in
@@ -80,15 +82,14 @@ const ALLOWED_METRIC_TABLE_KINDS: readonly string[] =
  * (not as own enumerable properties).
  */
 export function sanitizeMetricTables(
-  metricTables: Record<string, unknown> | undefined | null,
+  metricTables: unknown,
 ): Record<string, string> | undefined {
-  if (!metricTables) return undefined;
-  const source = metricTables as Record<string, unknown>;
+  if (!metricTables || typeof metricTables !== 'object') return undefined;
   const out: Record<string, string> = {};
   for (const kind of ALLOWED_METRIC_TABLE_KINDS) {
-    const value = source[kind];
+    const value: unknown = Reflect.get(metricTables, kind);
     if (typeof value === 'string' && value.length > 0) {
-      out[kind] = value;
+      setProp(out, kind, value);
     }
   }
   return Object.keys(out).length > 0 ? out : undefined;

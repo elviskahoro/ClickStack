@@ -691,7 +691,7 @@ export default class DefaultAlertProvider implements AlertProvider {
     // The alert state is ALERT if ANY history (successful or computed) is in ALERT state, otherwise OK
     const successfulHistories = historyResults
       .map((result, index) =>
-        result.status === 'fulfilled' ? histories[index] : null,
+        result.status === 'fulfilled' ? histories.at(index) : null,
       )
       .filter((h): h is IAlertHistory => h !== null);
 

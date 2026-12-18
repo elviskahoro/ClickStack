@@ -66,6 +66,7 @@ describe('External API v2 Saved Searches CRUD', () => {
   const authRequest = (
     method: 'get' | 'post' | 'put' | 'delete',
     url: string,
+    // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
   ) => agent[method](url).set('Authorization', `Bearer ${user?.accessKey}`);
 
   const savedSearchBody = () => ({

@@ -129,12 +129,16 @@ export function registerSearch({ context, registerTool }: ToolRegistrar) {
       const firstPassNotes = (parsed.trimNotes ?? []).filter(
         n => !n.startsWith(SIZE_NOTE_PREFIX),
       );
-      const rows = (resultData as Record<string, unknown> | undefined)?.data as
-        | Record<string, unknown>[]
-        | undefined;
-      if (!rows || !Array.isArray(rows) || rows.length === 0) {
+      const maybeRows =
+        typeof resultData === 'object' &&
+        resultData !== null &&
+        'data' in resultData
+          ? resultData.data
+          : undefined;
+      if (!Array.isArray(maybeRows) || maybeRows.length === 0) {
         return result;
       }
+      const rows: Record<string, unknown>[] = maybeRows;
       // Keep the partial-result notice, and sample patterns only over the
       // range the search actually reached.
       const partialFields = parsed.partial

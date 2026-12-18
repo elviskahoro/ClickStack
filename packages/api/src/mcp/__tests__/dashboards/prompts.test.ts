@@ -376,6 +376,7 @@ describe('MCP Dashboard Prompts', () => {
       // watching Claude reliably ignore the soft "should" formulations or
       // hit a schema gap the earlier checklist did not call out.
       for (let i = 1; i <= 14; i++) {
+        // oxlint-disable-next-line security/detect-non-literal-regexp -- pattern built from a test-controlled string
         expect(checklistBody).toMatch(new RegExp(`^${i}\\. `, 'm'));
       }
       expect(prompt).toContain('ADAPT, DO NOT COPY');
@@ -444,6 +445,7 @@ describe('MCP Dashboard Prompts', () => {
       const wfEnd = prompt.indexOf('\n== ', wfIdx + 1);
       const wf = prompt.slice(wfIdx, wfEnd);
       for (let i = 1; i <= 6; i++) {
+        // oxlint-disable-next-line security/detect-non-literal-regexp -- pattern built from a test-controlled string
         expect(wf).toMatch(new RegExp(`^${i}\\. `, 'm'));
       }
       // Step 2 must point at clickstack_get_dashboard with no id.

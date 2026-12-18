@@ -116,12 +116,12 @@ export function registerPatchDashboard({
         const internalTiles = existingDashboard.tiles ?? [];
         // With PromQL disabled, PromQL tiles are hidden from reads, so they
         // cannot be patched either.
-        const existingIdx = internalTiles.findIndex(
+        const existingInternalTile = internalTiles.find(
           t =>
             t.id === tileId &&
             (promqlEnabled || !isPromqlSavedChartConfig(t.config)),
         );
-        if (existingIdx === -1) {
+        if (!existingInternalTile) {
           // Build a human-readable list of available tile IDs.
           // Convert only for the error message (read-only, no write-back).
           const externalDashboard = convertToExternalDashboard(
@@ -136,23 +136,13 @@ export function registerPatchDashboard({
         // Read the existing tile's layout and container refs from the
         // persisted internal format so fallback values are accurate
         // regardless of the external converter's self-healing logic.
-        const existingInternalTile = internalTiles[existingIdx] as {
-          id: string;
-          x?: number;
-          y?: number;
-          w?: number;
-          h?: number;
-          containerId?: string;
-          tabId?: string;
-          config?: { name?: string };
-        };
-
         // Merge: the incoming tile definition replaces config/name,
         // but layout and container refs fall back to the existing tile
         // when omitted so the LLM doesn't have to re-specify them.
         // Coerce legacy empty-string containerId/tabId to undefined so
         // they don't trip the container-ref validator (mirrors the
         // self-heal in convertTileToExternalChart).
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the MCP input schema types config looser than the external tile (e.g. quantile level is number); validated by Zod in the merge below
         const incoming = inputTile as Partial<ExternalDashboardTileWithId>;
         const existingContainerId =
           existingInternalTile.containerId || undefined;

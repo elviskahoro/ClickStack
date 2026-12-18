@@ -85,4 +85,28 @@ UserSchema.plugin(passportLocalMongoose, {
 UserSchema.index({ email: 1 }, { unique: true });
 UserSchema.index({ accessKey: 1 }, { unique: true });
 
-export default mongoose.model<IUser>('User', UserSchema);
+const User = mongoose.model<IUser>('User', UserSchema);
+
+// Statics added at runtime by the passport-local-mongoose plugin; the package
+// ships no types we can install without conflicting with mongoose.
+type PassportLocalStatics = {
+  authenticate: (...args: any[]) => any;
+  register: (...args: any[]) => any;
+};
+
+const hasPassportLocalStatics = (
+  model: object,
+): model is typeof User & PassportLocalStatics =>
+  'authenticate' in model &&
+  typeof model.authenticate === 'function' &&
+  'register' in model &&
+  typeof model.register === 'function';
+
+export function getPassportUserModel() {
+  if (!hasPassportLocalStatics(User)) {
+    throw new Error('passport-local-mongoose plugin is not applied to User');
+  }
+  return User;
+}
+
+export default User;

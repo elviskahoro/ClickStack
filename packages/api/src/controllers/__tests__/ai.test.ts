@@ -44,6 +44,7 @@ jest.mock('@/config', () => mockConfig);
 
 function setConfig(overrides: Record<string, string | undefined>) {
   Object.keys(mockConfig).forEach(k => {
+    // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
     if (k !== '__esModule') delete mockConfig[k];
   });
   Object.assign(mockConfig, overrides);

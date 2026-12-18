@@ -617,6 +617,7 @@ describe('internal schema field classification', () => {
       ...externalAlertRawSqlChartConfigSchema.options,
     ].flatMap(member =>
       Object.keys(member.shape).map(
+        // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
         key => EXTERNAL_TO_INTERNAL_KEY[key] ?? key,
       ),
     ),

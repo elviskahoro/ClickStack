@@ -33,10 +33,12 @@ export function toSafeNumber(value: unknown): number | undefined {
   }
   if (
     value != null &&
-    typeof (value as { toNumber?: unknown }).toNumber === 'function'
+    typeof value === 'object' &&
+    'toNumber' in value &&
+    typeof value.toNumber === 'function'
   ) {
-    const n = (value as { toNumber: () => number }).toNumber();
-    return Number.isFinite(n) ? n : undefined;
+    const n: unknown = value.toNumber();
+    return typeof n === 'number' && Number.isFinite(n) ? n : undefined;
   }
   return undefined;
 }
@@ -61,12 +63,12 @@ export function decodeAgentCapabilities(capabilities: unknown): string[] {
 // allowlist on purpose: the status is agent-supplied on an unauthenticated
 // endpoint and used as a metric label, so anything outside the known values is
 // bucketed to 'unknown' to keep time-series cardinality bounded.
-const REMOTE_CONFIG_STATUS_NAMES: Record<number, string> = {
-  0: 'UNSET',
-  1: 'APPLIED',
-  2: 'APPLYING',
-  3: 'FAILED',
-};
+const REMOTE_CONFIG_STATUS_NAMES = new Map<number, string>([
+  [0, 'UNSET'],
+  [1, 'APPLIED'],
+  [2, 'APPLYING'],
+  [3, 'FAILED'],
+]);
 
 /**
  * Map a decoded RemoteConfigStatuses value (numeric or already a string) to its
@@ -79,7 +81,7 @@ export function remoteConfigStatusName(status: unknown): string | undefined {
   }
   if (typeof status === 'string') {
     // Accept a known name as-is; bucket anything else.
-    return Object.values(REMOTE_CONFIG_STATUS_NAMES).includes(status)
+    return [...REMOTE_CONFIG_STATUS_NAMES.values()].includes(status)
       ? status
       : 'unknown';
   }
@@ -87,7 +89,7 @@ export function remoteConfigStatusName(status: unknown): string | undefined {
   if (n == null) {
     return 'unknown';
   }
-  return REMOTE_CONFIG_STATUS_NAMES[n] ?? 'unknown';
+  return REMOTE_CONFIG_STATUS_NAMES.get(n) ?? 'unknown';
 }
 
 /**

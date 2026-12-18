@@ -220,6 +220,7 @@ describe('External API v2 Dashboards - old format', () => {
 
   // Helper to make authenticated requests
   const authRequest = (method, url) => {
+    // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
     return agent[method](url).set('Authorization', `Bearer ${user?.accessKey}`);
   };
 
@@ -1998,6 +1999,7 @@ describe('External API v2 Dashboards - new format', () => {
 
   // Helper to make authenticated requests
   const authRequest = (method, url) => {
+    // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
     return agent[method](url).set('Authorization', `Bearer ${user?.accessKey}`);
   };
 
@@ -9267,6 +9269,7 @@ describe('External API v2 Dashboards - new format', () => {
       ['a SQL filter over a Metric source', () => adhocFilter(), 'metric'],
       ['a PromQL filter over a Trace source', promqlAdhocFilter, 'trace'],
     ] as const)('rejects %s', async (_label, makeFilter, kind) => {
+      // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
       const sourceId = {
         promql: promqlSource,
         metric: metricSource,
@@ -9347,6 +9350,7 @@ describe('External API v2 Dashboards - new format', () => {
       ];
 
       for (const { method, path } of routes) {
+        // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
         await unauthenticatedAgent[method](path).expect(401);
       }
     });

@@ -37,6 +37,7 @@ describe('External API v2 Team', () => {
   const authRequest = (
     method: 'get' | 'post' | 'put' | 'delete',
     url: string,
+    // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
   ) => agent[method](url).set('Authorization', `Bearer ${user?.accessKey}`);
 
   describe('GET /api/v2/team', () => {

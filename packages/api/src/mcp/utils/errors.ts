@@ -23,12 +23,10 @@ export type McpErrorResult = {
  * `z.looseObject()` passthrough serialization, even if a result bypasses
  * `withToolTracing`.
  */
-const errorCategoryMap = new WeakMap<McpErrorResult, McpErrorCategory>();
+const errorCategoryMap = new WeakMap<object, McpErrorCategory>();
 
 /** Retrieve the error category for a result, if one was set. */
-export function getErrorCategory(
-  result: McpErrorResult,
-): McpErrorCategory | undefined {
+export function getErrorCategory(result: object): McpErrorCategory | undefined {
   return errorCategoryMap.get(result);
 }
 

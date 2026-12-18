@@ -109,6 +109,7 @@ import {
   unflattenObject,
 } from '@/tasks/util';
 import { alertConfigHasGroupBy, isPopulatedRef } from '@/utils/alerts';
+import { getProp } from '@/utils/common';
 import {
   getActiveTraceId,
   getCounter,
@@ -227,7 +228,10 @@ const makeAlertError = (
 ): IAlertError => ({
   timestamp: new Date(),
   type,
-  message: (HARDCODED_ALERT_ERROR_MESSAGES[type] ?? message).slice(0, 10000),
+  message: (getProp(HARDCODED_ALERT_ERROR_MESSAGES, type) ?? message).slice(
+    0,
+    10000,
+  ),
 });
 
 const getErrorMessage = (e: unknown): string => {
@@ -1395,13 +1399,18 @@ export const processAlert = async (
             alertProvider,
             attributes,
             clickhouseClient,
-            dashboard: (details as any).dashboard,
+            dashboard: 'dashboard' in details ? details.dashboard : undefined,
             startTime,
             endTime: fns.addMinutes(startTime, windowSizeInMins),
             group,
             isGroupedAlert: hasGroupBy,
             metadata,
-            savedSearch: (details as any).savedSearch,
+            // AlertDetails types the search as Omit<ISavedSearch, 'source'>, but
+            // the downstream templates are typed against the full ISavedSearch.
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- type mismatch between AlertDetails and the template view types, not narrowable here
+            savedSearch: ('savedSearch' in details
+              ? details.savedSearch
+              : undefined) as ISavedSearch | undefined,
             source,
             state,
             totalCount,
@@ -1881,6 +1890,7 @@ export const processAlert = async (
 
           // Inject a mock previous history so the resolve check below catches it
           // if the final state for this group is OK (i.e. it breached then resolved).
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- synthetic history; sendNotificationIfResolved only reads state, fired and (optionally) groupValues
           groupPrevious = {
             ...(groupPrevious || {}),
             state: AlertState.ALERT,

@@ -140,6 +140,7 @@ export async function runSearchConfig({
     dateRange: [startDate, endDate],
   });
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the search builder always receives dateRange above, but its return type leaves it optional
   const chartConfig: ChartConfigWithDateRange = {
     ...searchBase,
     connection: source.connection.toString(),
@@ -157,13 +158,13 @@ export async function runSearchConfig({
     result == null ||
     typeof result !== 'object' ||
     !('data' in result) ||
-    !Array.isArray((result as { data: unknown }).data)
+    !Array.isArray(result.data)
   ) {
     throw new Error('Unexpected ClickHouse response shape: missing data array');
   }
 
   return {
     isError: false,
-    data: (result as { data: unknown[] }).data as Record<string, unknown>[],
+    data: result.data,
   };
 }

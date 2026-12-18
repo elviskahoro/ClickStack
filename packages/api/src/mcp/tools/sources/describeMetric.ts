@@ -28,6 +28,7 @@ import {
 } from '@/mcp/utils/errors';
 import { getMcpSource } from '@/mcp/utils/sources';
 import { MCP_TOOL_TIMEOUT_MS, runWithTimeout } from '@/mcp/utils/timeout';
+import { getProp } from '@/utils/common';
 import logger from '@/utils/logger';
 import { trimToolResponse } from '@/utils/trimToolResponse';
 
@@ -530,7 +531,7 @@ async function describeMetricImpl(
   // Validate the requested kind has a populated table on this source.
   // The schema requires `kind`, so we always have an exact target.
   const kind = input.kind;
-  const tableName = source.metricTables[kind];
+  const tableName = getProp(source.metricTables, kind);
   if (!tableName) {
     return mcpUserError(
       `Source "${
@@ -609,7 +610,7 @@ async function describeMetricImpl(
     ...(meta.unit ? { unit: meta.unit } : {}),
     ...(meta.description ? { description: meta.description } : {}),
     attributeKeys,
-    usage: KIND_USAGE[kind],
+    usage: getProp(KIND_USAGE, kind),
   };
 
   if (input.sampleValues && Object.keys(attributeKeys).length > 0) {

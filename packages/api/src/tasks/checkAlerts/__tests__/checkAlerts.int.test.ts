@@ -1231,6 +1231,7 @@ describe('checkAlerts', () => {
           SeverityText: { name: 'SeverityText', type: 'String' },
           ServiceName: { name: 'ServiceName', type: 'String' },
         };
+        // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
         return Promise.resolve(columnMap[column]);
       }),
       getColumns: jest.fn().mockResolvedValue([]),
@@ -1986,6 +1987,7 @@ describe('checkAlerts', () => {
       );
 
       // Verify the message includes the time range but not detailed logs
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
       const callArgs = (slack.postMessageToWebhook as any).mock.calls[0][1];
       const messageText = callArgs.blocks[0].text.text;
       expect(messageText).toContain('The alert has been resolved');
@@ -2012,6 +2014,7 @@ describe('checkAlerts', () => {
             SeverityText: { name: 'SeverityText', type: 'String' },
             ServiceName: { name: 'ServiceName', type: 'String' },
           };
+          // oxlint-disable-next-line security/detect-object-injection -- test-controlled key
           return Promise.resolve(columnMap[column]);
         }),
       };
@@ -5808,6 +5811,7 @@ describe('checkAlerts', () => {
       // rendered title/body must resolve {{attributes.ServiceName}} to the
       // firing group's value ("web"), not an empty string.
       expect(slack.postMessageToWebhook).toHaveBeenCalledTimes(1);
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
       const [, payload] = (slack.postMessageToWebhook as jest.Mock).mock
         .calls[0];
 

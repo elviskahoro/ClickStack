@@ -184,12 +184,15 @@ describe('dashboard container validation helpers', () => {
   ): z.ZodIssue[] {
     const schema = z
       .object({
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
         containers: z.array(z.unknown()).optional() as unknown as z.ZodTypeAny,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
         tiles: z.array(z.unknown()) as unknown as z.ZodTypeAny,
       })
       .superRefine((data, ctx) => {
         const { containerById, hasDuplicateContainerId } =
           validateDashboardContainersStructure(
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
             (data.containers ?? []) as typeof containers,
             ctx,
           );
@@ -199,6 +202,7 @@ describe('dashboard container validation helpers', () => {
         if (hasDuplicateContainerId) return;
         validateDashboardTileContainerRefs(
           containerById,
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
           (data.tiles ?? []) as T[],
           ctx,
         );

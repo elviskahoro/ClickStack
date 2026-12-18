@@ -22,6 +22,7 @@ import {
   RUN_SCHEDULED_TASKS_EXTERNALLY,
   USAGE_STATS_ENABLED,
 } from '@/config';
+import { setProp } from '@/utils/common';
 import logger from '@/utils/logger';
 
 /**
@@ -132,7 +133,7 @@ export function setBusinessContext(context: BusinessContext): void {
   }
   for (const [key, value] of Object.entries(extra)) {
     if (value != null) {
-      attributes[key] = value;
+      setProp(attributes, key, value);
     }
   }
 

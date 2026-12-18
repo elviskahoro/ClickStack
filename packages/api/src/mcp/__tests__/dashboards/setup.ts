@@ -24,9 +24,13 @@ export function setupDashboardTests() {
   const server = getServer();
   const ctx = {
     server,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
     team: null as any,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
     user: null as any,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
     traceSource: null as any,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- test mock/fixture cast
     connection: null as any,
     client: null as Client | null,
     /** Replaces `client` with one whose MCP context has these overrides. */

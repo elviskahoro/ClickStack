@@ -52,6 +52,7 @@ import { Types } from 'mongoose';
 import { z } from 'zod/v3';
 
 import { AlertSource } from '@/models/alert';
+import { getProp } from '@/utils/common';
 
 export const objectIdSchema = z.string().refine(val => {
   return Types.ObjectId.isValid(val);
@@ -1483,7 +1484,7 @@ export const externalWebhookCreateSchema = z
       return;
     }
     for (const field of SLACK_UNSUPPORTED_FIELDS) {
-      if (val[field] !== undefined) {
+      if (getProp(val, field) !== undefined) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: [field],

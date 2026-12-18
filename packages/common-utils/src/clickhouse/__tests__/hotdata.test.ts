@@ -137,6 +137,23 @@ describe('HotdataClient', () => {
     ]);
   });
 
+  it('answers sum(total_rows) over system.tables by counting the real tables', async () => {
+    const f = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ columns: ['c'], rows: [[5]], row_count: 1 }),
+    });
+    const j: any = await (
+      await mk(f).query({
+        query:
+          "SELECT sum(total_rows) as total_rows FROM {a:Identifier}.{b:Identifier} WHERE ((table = 'otel_logs' AND database = 'main') OR (table = 'otel_traces' AND database = 'main') OR (table = '' AND database = 'main'))",
+        query_params: { a: 'system', b: 'tables' },
+      })
+    ).json();
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(j.data).toEqual([{ total_rows: 10 }]);
+  });
+
   it('answers EXPLAIN ESTIMATE without calling Hotdata', async () => {
     const f = ok({});
     const j: any = await (

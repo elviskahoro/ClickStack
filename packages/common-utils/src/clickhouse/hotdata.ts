@@ -351,9 +351,28 @@ export class HotdataClient extends BaseClickhouseClient {
         row_count: r.rows.length,
       };
     }
-    const sys = /\bsystem\.(\w+)/i.exec(sql);
+    // Identifier params are inlined quoted (`"system"."tables"`), so match both.
+    const sys = /(?:^|[^\w"])"?system"?\."?(\w+)"?/i.exec(sql);
     if (!sys) return undefined;
     const name = sys[1].toLowerCase();
+    // The onboarding checklist asks whether any source table has rows.
+    if (name === 'tables' && /\bsum\s*\(\s*total_rows\s*\)/i.test(sql)) {
+      let total = 0;
+      for (const m of sql.matchAll(
+        /table\s*=\s*'([^']+)'\s+AND\s+database\s*=\s*'([^']+)'/gi,
+      )) {
+        const r = await this.raw(
+          `SELECT count(*) FROM ${quoteIdent(m[2])}.${quoteIdent(m[1])}`,
+          signal,
+        );
+        total += Number(r.rows[0]?.[0] ?? 0);
+      }
+      return {
+        columns: ['total_rows'],
+        rows: [[total]],
+        row_count: 1,
+      };
+    }
     if (name === 'tables') {
       const db = /database\s*=\s*'([^']*)'/i.exec(sql)?.[1];
       const tbl = /\bname\s*=\s*'([^']*)'/i.exec(sql)?.[1];

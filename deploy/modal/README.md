@@ -54,8 +54,10 @@ Run everything from the repo root.
   container exits). Required repo secrets: `MODAL_TOKEN_ID`,
   `MODAL_TOKEN_SECRET`. The `*.modal.run` URLs are hardcoded in the workflow
   `env`. `.rwx/modal-deploy.yml` does the same on demand
-  (`rwx run .rwx/modal-deploy.yml --wait`, vault `clickstack-modal`); its push
-  trigger is off because RWX push runs on this repo are denied vault access.
+  (`rwx run .rwx/modal-deploy.yml --wait`, vault `clickstack-modal`, now locked
+  to `main` plus your user for CLI runs). Its push trigger is off: RWX push
+  runs on this repo have no `github` context and are denied the vault, which
+  points at the RWX GitHub App not covering this repo.
   Manual deploy: `pip install -U modal`, set the same two variables,
   `modal deploy deploy/modal/app.py`.
 - The post-deploy 500 is not fixed in code: the watchdog's `os._exit(0)` is what

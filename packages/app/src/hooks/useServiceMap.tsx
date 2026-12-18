@@ -451,10 +451,8 @@ export default function useServiceMap({
                 ? dimensionValues('client')
                 : undefined,
               isNodeLevel: Number(row.isNodeLevel) === 1,
-              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ClickHouse returns UInt64 as a string; parseInt handles it
-              requestCount: Number.parseInt(row.requestCount as string, 10),
-              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ClickHouse returns UInt64 as a string; parseInt handles it
-              errorCount: Number.parseInt(row.errorCount as string, 10),
+              requestCount: Number.parseInt(String(row.requestCount), 10),
+              errorCount: Number.parseInt(String(row.errorCount), 10),
               p50: quantiles ? Number(quantiles[0]) : undefined,
               p95: quantiles ? Number(quantiles[1]) : undefined,
               p99: quantiles ? Number(quantiles[2]) : undefined,

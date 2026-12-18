@@ -535,7 +535,7 @@ function SaveSearchModalComponent({
   // Update tags when savedSearch changes
   useEffect(() => {
     if (savedSearch?.tags) {
-      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- blanks the displayed timer at the start of a user-initiated search cycle, driven by a ref transition
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- resyncs editable tags from the loaded saved search; user edits must survive until it changes
       setTags(savedSearch.tags);
     }
   }, [savedSearch]);
@@ -774,7 +774,7 @@ function useLiveUpdate({
       if (!pause) {
         refresh();
       }
-      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- resyncs editable tags from the loaded saved search; user edits must survive until it changes
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- one-shot flag reset after refreshing on tab refocus; paired with the refresh side effect
       setRefreshOnVisible(false);
     }
   }, [refreshOnVisible, isDocumentVisible, pause, refresh]);
@@ -1012,7 +1012,7 @@ export function useSearchTelemetry({
         // live tail we keep the previous value so it doesn't flicker between
         // background refreshes.
         if (!isLive) {
-          // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- one-shot flag reset after refreshing on tab refocus; paired with the refresh side effect
+          // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- blanks the displayed timer at the start of a user-initiated search cycle, driven by a ref transition
           setCompletedSearch(null);
         }
       }

@@ -498,7 +498,7 @@ const FilterGroupBody = ({
 
   useEffect(() => {
     if (!isLive) {
-      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- latches the group expanded once it becomes default-expanded, without collapsing it later
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- mirrors the chart date range into local state except during live tail, where the range must stay frozen
       setDateRange(chartConfig.dateRange);
     }
   }, [chartConfig.dateRange, isLive]);
@@ -1007,7 +1007,7 @@ export const FilterGroup = ({
 
   useEffect(() => {
     if (isDefaultExpanded) {
-      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- mirrors the chart date range into local state except during live tail, where the range must stay frozen
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- latches the group expanded once it becomes default-expanded, without collapsing it later
       setUncontrolledExpanded(true);
     }
   }, [isDefaultExpanded]);

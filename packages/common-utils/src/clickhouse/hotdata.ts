@@ -1,6 +1,10 @@
 import type { BaseResultSet, DataFormat } from '@clickhouse/client-common';
 
-import { rewriteForHotdata, selectListNames } from './hotdataRewrites';
+import {
+  emptyColumnTypeHints,
+  rewriteForHotdata,
+  selectListItems,
+} from './hotdataRewrites';
 import {
   BaseClickhouseClient,
   ClickhouseClientOptions,
@@ -27,6 +31,8 @@ export type HotdataQueryResponse = {
   truncated?: boolean;
   execution_time_ms?: number;
   query_run_id?: string;
+  /** Set by the client from the SELECT list; used when a column has no values. */
+  column_type_hints?: (string | undefined)[];
 };
 
 const DEFAULT_API_URL = 'https://api.hotdata.dev/v1';
@@ -144,13 +150,18 @@ export class HotdataResultSet {
     const f = this.format;
     if (f === 'JSONEachRow') return this.objects() as T;
     if (f === 'JSONCompactEachRow') return rows as T;
-    const meta = columns.map((name, i) => ({
-      name,
-      type: inferClickHouseType(
+    const hints = this.res.column_type_hints;
+    const meta = columns.map((name, i) => {
+      const inferred = inferClickHouseType(
         rows.map(r => r[i]),
         name,
-      ),
-    }));
+      );
+      return {
+        name,
+        type:
+          inferred === 'Nullable(String)' ? (hints?.[i] ?? inferred) : inferred,
+      };
+    });
     const base = {
       meta,
       rows: this.res.row_count,
@@ -406,9 +417,10 @@ export class HotdataClient extends BaseClickhouseClient {
         body?.error?.code,
       );
     }
-    const names = selectListNames(inlined.sql);
-    if (names && names.length === body.columns?.length) {
-      body.columns = names;
+    const items = selectListItems(inlined.sql);
+    if (items && items.length === body.columns?.length) {
+      body.columns = items.map(i => i.name);
+      body.column_type_hints = emptyColumnTypeHints(items);
     }
     return body as HotdataQueryResponse;
   }

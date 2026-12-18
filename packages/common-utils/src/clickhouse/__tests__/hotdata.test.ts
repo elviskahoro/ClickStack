@@ -61,6 +61,26 @@ describe('HotdataClient', () => {
     ]);
   });
 
+  it('types empty aggregate and time-bucket columns from the SELECT list', async () => {
+    const f = ok({
+      columns: ['total_spans', 'Error rate', 'status', '__hdx_time_bucket'],
+      rows: [],
+      row_count: 0,
+    });
+    const j: any = await (
+      await mk(f).query({
+        query:
+          "SELECT count() AS total_spans, countIf(StatusCode = 'Error') / count() AS `Error rate`, StatusCode AS status, toStartOfInterval(Timestamp, INTERVAL 1 minute) AS `__hdx_time_bucket` FROM t",
+      })
+    ).json();
+    expect(j.meta.map((m: any) => m.type)).toEqual([
+      'Float64',
+      'Float64',
+      'Nullable(String)',
+      'DateTime64(9)',
+    ]);
+  });
+
   it('answers EXPLAIN ESTIMATE without calling Hotdata', async () => {
     const f = ok({});
     const j: any = await (

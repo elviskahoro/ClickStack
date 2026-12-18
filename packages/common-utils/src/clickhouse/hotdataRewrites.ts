@@ -132,7 +132,9 @@ export function rewriteForHotdata(sql: string): string {
  * so ClickStack cannot match the columns to its rows. Returns undefined for
  * anything that is not a simple SELECT list (WITH, `*`, no FROM).
  */
-export function selectListNames(sql: string): string[] | undefined {
+export function selectListItems(
+  sql: string,
+): { name: string; expr: string }[] | undefined {
   const lits: string[] = [];
   const t = splitQuoted(sql)
     .map(({ text, quoted }) => {
@@ -169,14 +171,37 @@ export function selectListNames(sql: string): string[] | undefined {
   items.push(cur);
   const restore = (x: string) =>
     x.replace(/\u0000(\d+)\u0000/g, (_m, n) => lits[Number(n)]);
-  const names: string[] = [];
+  const out: { name: string; expr: string }[] = [];
   for (const raw of items) {
     const item = raw.trim();
     if (!item || item === '*' || /(^|\.)\*$/.test(item)) return undefined;
     const alias = /\s+AS\s+(`[^`]+`|"[^"]+"|\w+)$/i.exec(item);
-    names.push(
-      restore(alias ? alias[1].replace(/^[`"]|[`"]$/g, '') : item).trim(),
-    );
+    const expr = restore(alias ? item.slice(0, alias.index) : item).trim();
+    out.push({
+      name: alias ? restore(alias[1].replace(/^[`"]|[`"]$/g, '')).trim() : expr,
+      expr,
+    });
   }
-  return names;
+  return out;
+}
+
+export const selectListNames = (sql: string): string[] | undefined =>
+  selectListItems(sql)?.map(i => i.name);
+
+const AGGREGATE_CALL =
+  /\b(count|sum|avg|min|max|any|median|uniq\w*|quantile\w*|stddev\w*|var\w*)(If|Merge|State)?\s*\(/i;
+
+/**
+ * Types for columns Hotdata returns with no values (an empty chart window),
+ * where inferring from values is impossible and ClickStack's chart code throws
+ * unless a numeric column exists. Only what the SELECT expression makes certain.
+ */
+export function emptyColumnTypeHints(
+  items: { name: string; expr: string }[],
+): (string | undefined)[] {
+  return items.map(({ name, expr }) => {
+    if (name === '__hdx_time_bucket') return 'DateTime64(9)';
+    if (AGGREGATE_CALL.test(expr)) return 'Float64';
+    return undefined;
+  });
 }

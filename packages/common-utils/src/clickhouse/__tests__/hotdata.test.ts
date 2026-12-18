@@ -81,6 +81,47 @@ describe('HotdataClient', () => {
     ]);
   });
 
+  it('types arithmetic over aggregate aliases as numeric', async () => {
+    const f = ok({
+      columns: ['total_spans', 'error_spans', 'Error rate'],
+      rows: [],
+      row_count: 0,
+    });
+    const j: any = await (
+      await mk(f).query({
+        query:
+          'SELECT count() AS total_spans, countIf(x) AS error_spans, error_spans / nullIf(total_spans, 0) AS `Error rate` FROM t',
+      })
+    ).json();
+    expect(j.meta.map((m: any) => m.type)).toEqual([
+      'Float64',
+      'Float64',
+      'Float64',
+    ]);
+  });
+
+  it('streams JSONCompactEachRowWithNamesAndTypes as names, types, then rows', async () => {
+    const f = ok({
+      columns: ['a', 'b'],
+      rows: [
+        [1, 'x'],
+        [2, 'y'],
+      ],
+      row_count: 2,
+    });
+    const rs: any = await mk(f).query({
+      query: 'SELECT a, b FROM t',
+      format: 'JSONCompactEachRowWithNamesAndTypes',
+    });
+    const { value } = await rs.stream().getReader().read();
+    expect(value.map((r: any) => r.json())).toEqual([
+      ['a', 'b'],
+      ['Int64', 'String'],
+      [1, 'x'],
+      [2, 'y'],
+    ]);
+  });
+
   it('answers EXPLAIN ESTIMATE without calling Hotdata', async () => {
     const f = ok({});
     const j: any = await (

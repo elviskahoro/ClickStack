@@ -145,13 +145,10 @@ export class HotdataResultSet {
     );
   }
 
-  async json<T = unknown>(): Promise<T> {
+  private columnMeta(): { name: string; type: string }[] {
     const { columns, rows } = this.res;
-    const f = this.format;
-    if (f === 'JSONEachRow') return this.objects() as T;
-    if (f === 'JSONCompactEachRow') return rows as T;
     const hints = this.res.column_type_hints;
-    const meta = columns.map((name, i) => {
+    return columns.map((name, i) => {
       const inferred = inferClickHouseType(
         rows.map(r => r[i]),
         name,
@@ -162,6 +159,14 @@ export class HotdataResultSet {
           inferred === 'Nullable(String)' ? (hints?.[i] ?? inferred) : inferred,
       };
     });
+  }
+
+  async json<T = unknown>(): Promise<T> {
+    const { rows } = this.res;
+    const f = this.format;
+    if (f === 'JSONEachRow') return this.objects() as T;
+    if (f === 'JSONCompactEachRow') return rows as T;
+    const meta = this.columnMeta();
     const base = {
       meta,
       rows: this.res.row_count,
@@ -193,7 +198,17 @@ export class HotdataResultSet {
   }
 
   stream(): ReadableStream {
-    const lines = this.res.rows.map(r => this.objectsRow(r));
+    const { columns, rows } = this.res;
+    // ClickStack's results table reads this format as a header of names, then
+    // types, then one array per row; row objects here render as blank cells.
+    const lines =
+      this.format === 'JSONCompactEachRowWithNamesAndTypes'
+        ? [columns, this.columnMeta().map(m => m.type), ...rows].map(r =>
+            JSON.stringify(r),
+          )
+        : this.format === 'JSONCompactEachRow'
+          ? rows.map(r => JSON.stringify(r))
+          : rows.map(r => this.objectsRow(r));
     return new ReadableStream({
       start(controller) {
         controller.enqueue(

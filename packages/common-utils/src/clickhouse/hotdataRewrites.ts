@@ -199,9 +199,28 @@ const AGGREGATE_CALL =
 export function emptyColumnTypeHints(
   items: { name: string; expr: string }[],
 ): (string | undefined)[] {
-  return items.map(({ name, expr }) => {
+  const hints = items.map(({ name, expr }): string | undefined => {
     if (name === '__hdx_time_bucket') return 'DateTime64(9)';
     if (AGGREGATE_CALL.test(expr)) return 'Float64';
     return undefined;
   });
+  // Arithmetic over other numeric columns of the same SELECT (an error rate
+  // computed as `error_spans / total_spans`) is numeric too.
+  const numeric = (i: number) =>
+    hints[i] === 'Float64' ||
+    items.some(
+      (other, j) =>
+        j !== i &&
+        hints[j] === 'Float64' &&
+        !/['"`]/.test(items[i].expr) &&
+        new RegExp(
+          `(?<![\\w.])${other.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w(])`,
+        ).test(items[i].expr),
+    );
+  for (let pass = 0; pass < items.length; pass++) {
+    items.forEach((_, i) => {
+      if (hints[i] === undefined && numeric(i)) hints[i] = 'Float64';
+    });
+  }
+  return hints;
 }

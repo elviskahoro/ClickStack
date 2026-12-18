@@ -1,0 +1,76 @@
+# Deploys deploy/modal/app.py to Modal on every push to main, then smoke-checks
+# the web and ingest URLs. Manual: rwx run .rwx/modal-deploy.yml --wait
+# Secrets: RWX vault `clickstack-modal` (MODAL_TOKEN_ID, MODAL_TOKEN_SECRET).
+on:
+  github:
+    push:
+      init:
+        commit-sha: ${{ event.git.sha }}
+      if: ${{ event.git.branch == 'main' }}
+  cli:
+    init:
+      commit-sha: ${{ event.git.sha }}
+
+base:
+  image: ubuntu:24.04
+  config: rwx/base 1.2.0
+
+# One deploy at a time; a later push queues instead of cancelling a deploy that
+# is already running (a half-finished one leaves Modal with mixed functions).
+concurrency-pools:
+  - id: elviskahoro/ClickStack:modal-deploy
+    capacity: 1
+    on-overflow: queue
+
+tasks:
+  - key: code
+    call: git/clone 2.4.2
+    with:
+      repository: https://github.com/elviskahoro/ClickStack.git
+      ref: ${{ init.commit-sha }}
+
+  - key: modal-install
+    run: |
+      sudo apt-get update
+      sudo apt-get install -y --no-install-recommends python3-venv curl
+      python3 -m venv "$HOME/modal-venv"
+      "$HOME/modal-venv/bin/pip" install --quiet modal
+      echo "$HOME/modal-venv/bin" >> $RWX_ENV/PATH
+
+  - key: modal-deploy
+    cache: false
+    use: [code, modal-install]
+    timeout: 30m
+    run: |
+      echo "modal-deploy" > "$RWX_OTEL_SPAN/app.pipeline"
+      modal deploy deploy/modal/app.py
+    env:
+      MODAL_TOKEN_ID: ${{ vaults['clickstack-modal'].secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ vaults['clickstack-modal'].secrets.MODAL_TOKEN_SECRET }}
+
+  # The first request after a deploy can 500 while the old web container exits
+  # (DumboDB address watchdog), so retry for about 2 minutes.
+  - key: smoke-check
+    use: [modal-install]
+    after: modal-deploy
+    cache: false
+    run: |
+      check() {
+        url="$1"; ok="$2"
+        for i in $(seq 1 24); do
+          code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$url" || true)
+          echo "$url -> $code (attempt $i)"
+          case "$code" in $ok) return 0 ;; esac
+          sleep 5
+        done
+        echo "$url never returned $ok" >&2
+        return 1
+      }
+      rc=0
+      check "$WEB_URL/api/health" 200 || rc=1
+      # Ingest has no GET route; any 2xx-4xx proves the container is serving.
+      check "$INGEST_URL/" '[234]??' || rc=1
+      exit $rc
+    env:
+      WEB_URL: https://elviskahoro--clickstack-web.us-east.modal.run
+      INGEST_URL: https://elviskahoro--clickstack-ingest.us-east.modal.run

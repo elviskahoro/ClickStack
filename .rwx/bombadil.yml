@@ -21,7 +21,6 @@ tasks:
     with:
       repository: https://github.com/elviskahoro/ClickStack.git
       ref: ${{ init.commit-sha }}
-      github-token: ${{ github['elviskahoro'].token }}
 
   - key: node
     use: code

@@ -1,5 +1,5 @@
-import { HotdataClient } from '../hotdata';
 import { Metadata, MetadataCache } from '../../core/metadata';
+import { HotdataClient } from '../hotdata';
 
 const live = process.env.HOTDATA_LIVE ? describe : describe.skip;
 live('HotdataClient live', () => {

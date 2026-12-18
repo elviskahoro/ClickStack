@@ -130,6 +130,7 @@ export class ClickhouseClient extends BaseClickhouseClient {
 
   private async queryHotdataProxy<Format extends DataFormat>({
     query,
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- default generic value
     format = 'JSON' as Format,
     query_params = {},
     abort_signal,

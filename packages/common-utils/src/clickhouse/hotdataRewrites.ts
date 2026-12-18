@@ -122,6 +122,7 @@ export function rewriteForHotdata(sql: string): string {
         .map(c => (BARE_IDENT.test(c.trim()) ? `"${c.trim()}"` : c.trim()))
         .join(', ')}`,
   );
+  // eslint-disable-next-line no-control-regex -- NUL marks a hidden string literal
   return t.replace(/\u0000(\d+)\u0000/g, (_m, i) => lits[Number(i)]);
 }
 
@@ -170,6 +171,7 @@ export function selectListItems(
   if (!closed) return undefined;
   items.push(cur);
   const restore = (x: string) =>
+    // eslint-disable-next-line no-control-regex -- NUL marks a hidden string literal
     x.replace(/\u0000(\d+)\u0000/g, (_m, n) => lits[Number(n)]);
   const out: { name: string; expr: string }[] = [];
   for (const raw of items) {

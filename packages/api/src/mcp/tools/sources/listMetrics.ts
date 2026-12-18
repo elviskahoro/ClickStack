@@ -14,6 +14,7 @@ import {
 import { mcpServerError, mcpUserError } from '@/mcp/utils/errors';
 import { getMcpSource } from '@/mcp/utils/sources';
 import { MCP_TOOL_TIMEOUT_MS, runWithTimeout } from '@/mcp/utils/timeout';
+import { getProp } from '@/utils/common';
 import logger from '@/utils/logger';
 
 import { KIND_TIMED_OUT_ERROR, scanKindsForPage } from './listMetricsPage';
@@ -140,9 +141,7 @@ async function listMetricsImpl(
   // the cursor's kind at the lastName-exclusive position.
   const requestedKinds: DiscoverableMetricKind[] = (
     input.kind ? [input.kind] : DISCOVERABLE_METRIC_KINDS
-  )
-    // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-    .filter(k => Boolean(source.metricTables[k]));
+  ).filter(k => Boolean(getProp(source.metricTables, k)));
   const startKindIdx = cursor ? requestedKinds.indexOf(cursor.kind) : 0;
   if (startKindIdx < 0) {
     // Cursor points at a kind that's not in scope for this call —
@@ -185,8 +184,7 @@ async function listMetricsImpl(
       fetchMetricNames({
         clickhouseClient,
         databaseName,
-        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-        tableName: source.metricTables[kind]!,
+        tableName: getProp(source.metricTables, kind)!,
         connectionId,
         startDate,
         endDate,

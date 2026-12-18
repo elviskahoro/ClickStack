@@ -3,13 +3,17 @@ import { Strategy as LocalStrategy } from 'passport-local';
 
 import { findUserById } from '@/controllers/user';
 import type { UserDocument } from '@/models/user';
-import User from '@/models/user';
+import { getPassportUserModel } from '@/models/user';
 
 import logger from './logger';
 
 passport.serializeUser(function (user, done) {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-  done(null, (user as any)._id);
+  done(
+    null,
+    typeof user === 'object' && user !== null && '_id' in user
+      ? user._id
+      : undefined,
+  );
 });
 
 passport.deserializeUser(function (id: string, done) {
@@ -30,8 +34,7 @@ passport.deserializeUser(function (id: string, done) {
 });
 
 // Use local passport strategy via passport-local-mongoose plugin
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-const passportLocalMongooseAuthenticate = (User as any).authenticate();
+const passportLocalMongooseAuthenticate = getPassportUserModel().authenticate();
 
 passport.use(
   new LocalStrategy(

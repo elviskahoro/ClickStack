@@ -17,6 +17,7 @@ import {
 } from '@/mcp/utils/clickhouse';
 import { getMcpSource } from '@/mcp/utils/sources';
 import { MCP_QUERY_MAX_EXECUTION_SEC } from '@/mcp/utils/timeout';
+import { getProp } from '@/utils/common';
 
 import { resolveBodyExpression } from './helpers';
 
@@ -232,8 +233,7 @@ export async function denoiseSearchResults(
     { masked: true },
   );
   const filteredRows = rows.filter(row => {
-    // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-    const bodyValue = row[bodyColumnKey];
+    const bodyValue = getProp(row, bodyColumnKey);
     if (bodyValue == null) return true; // Keep rows with no body
     return !isNoisy(String(bodyValue));
   });

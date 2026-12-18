@@ -70,7 +70,7 @@ export function recordDashboardOnboardingIfHasTiles(
  * save.
  */
 function healLegacyDashboardTileColors<T>(dashboard: T): T {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the walker is untyped (returns unknown) but only rewrites color strings in place, so the shape of T is preserved
   return walkRawDashboardTileColors(dashboard, current => {
     const resolved = resolveChartPaletteToken(current);
     return resolved ?? current;

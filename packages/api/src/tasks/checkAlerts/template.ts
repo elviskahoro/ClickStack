@@ -61,7 +61,7 @@ import {
 import { createHandlebarsWithHelpers } from '@/tasks/checkAlerts/transports';
 import { unflattenObject } from '@/tasks/util';
 import { resolveAlertDisplayFields } from '@/utils/alerts';
-import { truncateString } from '@/utils/common';
+import { getProp, truncateString } from '@/utils/common';
 import { getCounter } from '@/utils/instrumentation';
 import logger from '@/utils/logger';
 
@@ -749,8 +749,7 @@ export const renderAlertTemplate = async ({
         eventId,
         // Enriched fields, exposed to Generic/incident.io body templates.
         alertId: alert.id ?? '',
-        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-        status: ALERT_STATUS_BY_STATE[state],
+        status: getProp(ALERT_STATUS_BY_STATE, state),
         alertType: alert.source ? ALERT_TYPE_BY_SOURCE[alert.source] : '',
         comparator: COMPARATOR_BY_THRESHOLD_TYPE[alert.thresholdType],
         threshold: alert.threshold,

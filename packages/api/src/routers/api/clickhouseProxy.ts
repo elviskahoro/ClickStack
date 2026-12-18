@@ -290,7 +290,7 @@ const proxyMiddleware: RequestHandler =
         }
       },
       error: (err, _req, _res) => {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- http-proxy types the response as ServerResponse | Socket, but this middleware only runs for Express responses
         const res = _res as Response;
         noteTransportError(res, err);
         console.error('Proxy error:', err);

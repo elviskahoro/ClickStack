@@ -322,13 +322,13 @@ export const makeAlert = (
 
     // Log alerts
     savedSearch: isSavedSearch
-      ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
+      ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- IAlert types the ref as ObjectId but the input is the hex string; mongoose casts it on save
         ((alert.savedSearchId ?? null) as unknown as ObjectId)
       : null,
     groupBy: isSavedSearch ? (alert.groupBy ?? null) : null,
     // Tile alerts
     dashboard: isTile
-      ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
+      ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- IAlert types the ref as ObjectId but the input is the hex string; mongoose casts it on save
         ((alert.dashboardId ?? null) as unknown as ObjectId)
       : null,
     tileId: isTile ? (alert.tileId ?? null) : null,

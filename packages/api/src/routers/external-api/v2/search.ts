@@ -421,9 +421,13 @@ router.post(
       return res.json({ data: result.data, rows: result.data.length });
     } catch (err) {
       if (err instanceof ClickHouseQueryError) {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-        const chType = ((err.cause as Record<string, unknown> | undefined)
-          ?.type ?? 'UNKNOWN') as string;
+        const causeType =
+          err.cause != null &&
+          typeof err.cause === 'object' &&
+          'type' in err.cause
+            ? err.cause.type
+            : undefined;
+        const chType = String(causeType ?? 'UNKNOWN');
         const safeMsg =
           (err.message.split('\n')[0] ?? '').slice(0, 300) || 'Query error';
         searchQueryErrors.add(1, { error_type: chType });
@@ -437,8 +441,9 @@ router.post(
 
       const rawCode =
         err != null && typeof err === 'object'
-          ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-            (err as Record<string, unknown>).statusCode
+          ? 'statusCode' in err
+            ? err.statusCode
+            : undefined
           : undefined;
       const statusCode =
         typeof rawCode === 'number' && rawCode >= 400 && rawCode <= 599

@@ -3,7 +3,7 @@ import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 
 import { recordOnboardingTaskCompletion } from '@/controllers/user';
 import type { McpContext, ToolResult } from '@/mcp/tools/types';
-import type { McpErrorCategory, McpErrorResult } from '@/mcp/utils/errors';
+import type { McpErrorCategory } from '@/mcp/utils/errors';
 import { getErrorCategory } from '@/mcp/utils/errors';
 import {
   getActiveTraceId,
@@ -131,8 +131,7 @@ export function withToolTracing<TArgs>(
             // Default to 'server' when category is not set — safe default
             // that surfaces un-classified errors in alerts.
             const errorCategory: McpErrorCategory =
-              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-              getErrorCategory(result as McpErrorResult) ?? 'server';
+              getErrorCategory(result) ?? 'server';
 
             const errorMessage = toStatusMessage(result.content);
 

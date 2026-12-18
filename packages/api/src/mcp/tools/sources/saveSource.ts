@@ -13,6 +13,7 @@ import {
 } from '@/mcp/utils/errors';
 import { isPromqlEnabled } from '@/mcp/utils/promql';
 import { getMcpSource } from '@/mcp/utils/sources';
+import { getProp } from '@/utils/common';
 import { isDuplicateKeyError } from '@/utils/errors';
 
 import { buildMcpSaveSourceSchema, buildSourceInput } from './schemas';
@@ -72,7 +73,7 @@ export function registerSaveSource({
             .join('; '),
         );
       }
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the schema input carries no `team`; createSource receives it as a separate argument and adds it
       const sourceData = parsed.data as Parameters<typeof createSource>[1];
 
       const correlatedIdError = await validateCorrelatedSourceIds(
@@ -132,8 +133,7 @@ async function validateCorrelatedSourceIds(
   selfId: string | undefined,
 ): Promise<string | null> {
   for (const field of CORRELATED_SOURCE_ID_FIELDS) {
-    // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-    const value = parsed[field];
+    const value = getProp(parsed, field);
     if (typeof value !== 'string' || value.length === 0) continue;
     if (selfId != null && value === selfId) continue;
     const referenced = await getMcpSource(context, value);
@@ -148,14 +148,14 @@ function sourceResult(
   source: { toJSON(opts: { getters: boolean }): unknown } | null | undefined,
   frontendUrl: string | undefined,
 ) {
+  const json = source?.toJSON({ getters: true });
   return {
     content: [
       {
         type: 'text' as const,
         text: JSON.stringify(
           {
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-            ...(source?.toJSON({ getters: true }) as Record<string, unknown>),
+            ...(typeof json === 'object' && json !== null ? json : {}),
             ...(frontendUrl ? { url: `${frontendUrl}/team#sources` } : {}),
           },
           null,

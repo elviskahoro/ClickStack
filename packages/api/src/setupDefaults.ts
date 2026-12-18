@@ -109,7 +109,7 @@ export async function setupTeamDefaults(teamId: string) {
     }
 
     // Create a mapping of source configurations by name for later correlation
-    const sourceConfigsByName: { [key: string]: any } = {};
+    const sourceConfigsByName = new Map<string, any>();
 
     // First create all sources
     const createdSources: { [key: string]: any } = {};
@@ -136,7 +136,7 @@ export async function setupTeamDefaults(teamId: string) {
         }
 
         // Store the config by name for later reference
-        sourceConfigsByName[sourceConfig.name] = sourceConfig;
+        sourceConfigsByName.set(sourceConfig.name, sourceConfig);
 
         // Find the connection by name if string provided
         let connectionId = sourceConfig.connection;
@@ -184,12 +184,9 @@ export async function setupTeamDefaults(teamId: string) {
     }
 
     // Second pass: update sources with references to other sources
-    for (const sourceName in createdSources) {
+    for (const [sourceName, createdSource] of Object.entries(createdSources)) {
       try {
-        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-        const sourceConfig = sourceConfigsByName[sourceName];
-        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-        const createdSource = createdSources[sourceName];
+        const sourceConfig = sourceConfigsByName.get(sourceName);
 
         // Check if this source has any reference fields that need to be updated
         const updateFields: { [key: string]: string } = {};

@@ -87,7 +87,7 @@ const toWebhookPlain = (doc: mongoose.Document): WebhookPlain =>
 
 const serializeWebhook = (doc: mongoose.Document): WebhookApiData => {
   const { team: _team, __v, ...data } = doc.toJSON({ flattenMaps: true });
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Document.toJSON is untyped; after dropping team and __v the shape is WebhookApiData
   return data as WebhookApiData;
 };
 
@@ -98,18 +98,14 @@ const mergeRedactedMap = (
   if (incoming == null) return existing;
   if (Object.keys(incoming).length === 0) return undefined;
 
-  const result: Record<string, string> = {};
-  for (const [key, value] of Object.entries(incoming)) {
-    if (value === REDACTED_VALUE) {
-      if (existing != null && key in existing) {
-        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-        result[key] = existing[key];
-      }
-    } else {
-      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-      result[key] = value;
-    }
-  }
+  const existingEntries = new Map(Object.entries(existing ?? {}));
+  const result = Object.fromEntries(
+    Object.entries(incoming).flatMap(([key, value]): [string, string][] => {
+      if (value !== REDACTED_VALUE) return [[key, value]];
+      const previous = existingEntries.get(key);
+      return previous !== undefined ? [[key, previous]] : [];
+    }),
+  );
   // When result is empty because all incoming keys were orphaned redacted
   // values (key sent as **** but doesn't exist in stored data), preserve
   // existing entries rather than wiping via $unset. Only an explicit empty

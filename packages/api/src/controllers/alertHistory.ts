@@ -12,6 +12,7 @@ import AlertHistory, {
   IAlertHistory,
   IAlertHistoryAnalytics,
 } from '@/models/alertHistory';
+import { getProp } from '@/utils/common';
 
 // Re-exported for API-side consumers/tests; the app imports it from
 // common-utils to explain the cap in the UI.
@@ -22,8 +23,7 @@ export const ALERT_HISTORY_QUERY_CONCURRENCY = 20;
 
 /** Alert evaluation interval in milliseconds. */
 const intervalToMs = (interval: AlertInterval): number =>
-  // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-  ALERT_INTERVAL_TO_MINUTES[interval] * 60 * 1000;
+  getProp(ALERT_INTERVAL_TO_MINUTES, interval) * 60 * 1000;
 
 type GroupedAlertHistory = {
   _id: Date;
@@ -259,8 +259,10 @@ function mapStructuredWindow(window: StructuredWindow): AlertEvaluationEntry {
 
   // Per-group breakdown: rows carrying a group identity. ERROR rows never
   // carry one (they record the evaluation failure, not a group result).
-  const groupRows = rows.filter(
-    r => r.group != null && r.group !== '' && r.state !== AlertState.ERROR,
+  const groupRows = rows.flatMap(r =>
+    r.group != null && r.group !== '' && r.state !== AlertState.ERROR
+      ? [{ ...r, group: r.group }]
+      : [],
   );
   const groups = groupRows
     .map(r => {
@@ -272,8 +274,7 @@ function mapStructuredWindow(window: StructuredWindow): AlertEvaluationEntry {
             )
           : undefined;
       return {
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-        group: r.group as string,
+        group: r.group,
         state: r.state,
         counts: r.counts ?? 0,
         ...(lastValue != null && { lastValue }),

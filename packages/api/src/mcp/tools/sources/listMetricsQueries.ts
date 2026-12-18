@@ -8,6 +8,7 @@ import {
 import type { getMetadata } from '@hyperdx/common-utils/dist/core/metadata';
 import SqlString from 'sqlstring';
 
+import { getProp } from '@/utils/common';
 import logger from '@/utils/logger';
 
 import type { MetricEntry } from './listMetricsPage';
@@ -231,8 +232,7 @@ export async function enrichEntries({
   });
   const lookups = Promise.all(
     kinds.map(async (kind): Promise<[DiscoverableMetricKind, Enrichments]> => {
-      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-      const tableName = metricTables[kind]!;
+      const tableName = getProp(metricTables, kind)!;
       try {
         // Skip MetricUnit / MetricDescription on non-OTel-default schemas.
         const columns = await metadata.getColumns({

@@ -73,13 +73,8 @@ export function updateConnection(
   const updateOperation: Record<string, unknown> = { $set: connection };
 
   if (unsetFields.length > 0) {
-    updateOperation.$unset = unsetFields.reduce(
-      (acc, field) => {
-        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-        acc[field] = '';
-        return acc;
-      },
-      {} as Record<string, string>,
+    updateOperation.$unset = Object.fromEntries(
+      unsetFields.map(field => [field, '']),
     );
   }
 

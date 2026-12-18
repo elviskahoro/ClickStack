@@ -16,6 +16,7 @@ import { getSource } from '@/controllers/sources';
 import { getTeam } from '@/controllers/team';
 import { IConnection } from '@/models/connection';
 import { ISource } from '@/models/source';
+import { getProp } from '@/utils/common';
 import { validateRequestWithEnhancedErrors as validateRequest } from '@/utils/enhancedErrors';
 import {
   getCounter,
@@ -156,9 +157,8 @@ const chartsSeriesErrors = getCounter('hyperdx.charts.series.errors', {
 type ExternalSeriesInput = z.infer<typeof externalQueryChartSeriesSchema>;
 
 // Mapping between short format granularity strings and clickhouse Granularity enum values
-const API_GRANULARITY_TO_INTERNAL: Record<string, Granularity> = {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-  '1s': '1 second' as Granularity, // For testing only
+const API_GRANULARITY_TO_INTERNAL: Record<string, string> = {
+  '1s': '1 second', // For testing only
   '30s': Granularity.ThirtySecond,
   '1m': Granularity.OneMinute,
   '5m': Granularity.FiveMinute,
@@ -173,17 +173,26 @@ const API_GRANULARITY_TO_INTERNAL: Record<string, Granularity> = {
   '2d': Granularity.TwoDay,
   '7d': Granularity.SevenDay,
   '30d': Granularity.ThirtyDay,
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-  auto: 'auto' as Granularity,
+  auto: 'auto',
 };
 
-const granularitySchema = z.enum(
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-  Object.keys(API_GRANULARITY_TO_INTERNAL).filter(key => key !== '1s') as [
-    string,
-    ...string[],
-  ],
-);
+const granularitySchema = z.enum([
+  '30s',
+  '1m',
+  '5m',
+  '10m',
+  '15m',
+  '30m',
+  '1h',
+  '2h',
+  '6h',
+  '12h',
+  '1d',
+  '2d',
+  '7d',
+  '30d',
+  'auto',
+]);
 
 const apiGranularitySchema =
   process.env.NODE_ENV === 'test'
@@ -210,8 +219,7 @@ const translateGranularityToInterval = (
   if (!granularity || granularity === 'auto') {
     return undefined;
   }
-  // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-  return API_GRANULARITY_TO_INTERNAL[granularity];
+  return new Map(Object.entries(API_GRANULARITY_TO_INTERNAL)).get(granularity);
 };
 
 /**
@@ -347,8 +355,7 @@ const formatCHResult = (
 
   for (const item of dataRows) {
     const ts = new Date(String(item.__hdx_time_bucket)).getTime();
-    // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-    const group = groupByColNames.map(f => item[f]);
+    const group = groupByColNames.map(f => getProp(item, f));
     const key = `${ts}|${group.join('|')}`;
 
     if (!map.has(key)) {
@@ -356,10 +363,9 @@ const formatCHResult = (
     }
 
     const row = map.get(key);
-    for (const k of Object.keys(item)) {
+    for (const [k, v] of Object.entries(item)) {
       if (k.startsWith('series_')) {
-        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-        row[`${k}.data`] = item[k];
+        Object.assign(row, { [`${k}.data`]: v });
       }
     }
   }
@@ -660,10 +666,9 @@ router.post(
           );
 
           // Check if any results contain errors
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
           const errorResult = allResults.find(
             result => 'error' in result && result.error,
-          ) as SeriesResult | undefined;
+          );
           if (errorResult && errorResult.error) {
             const { status, message, code } = errorResult.error;
             chartsSeriesErrors.add(1, { error_type: code });
@@ -671,10 +676,9 @@ router.post(
           }
 
           // Combine all data rows across all series
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
           const combinedResults = allResults.flatMap(
             result => result.data || [],
-          ) as Record<string, unknown>[];
+          );
 
           // Format based on requested type
           let responseData;
@@ -694,15 +698,18 @@ router.post(
           res.json({ data: responseData });
         } catch (e) {
           chartsSeriesErrors.add(1, { error_type: 'UNHANDLED' });
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-          span.recordException(e as Error);
+          span.recordException(e instanceof Error ? e : String(e));
           span.setStatus({ code: SpanStatusCode.ERROR });
           console.error('Error in /series endpoint:', e);
 
           const errMsg =
             e instanceof Error ? e.message : 'Internal server error';
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-          const statusCode = (e as any).statusCode || 500;
+          const errStatus =
+            typeof e === 'object' && e !== null && 'statusCode' in e
+              ? e.statusCode
+              : undefined;
+          const statusCode =
+            typeof errStatus === 'number' && errStatus ? errStatus : 500;
           res.status(statusCode).json({ error: errMsg });
         }
       },

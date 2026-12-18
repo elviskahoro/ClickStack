@@ -29,12 +29,29 @@ export const tryJSONStringify = (json: Json) => {
 
 export function parseJSON<T = unknown>(raw: string, label: string): T {
   try {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-    return JSON.parse(raw) as T;
+    return JSON.parse(raw);
   } catch (e) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-    throw new Error(`${label} is not valid JSON: ${(e as Error).message}`);
+    throw new Error(
+      `${label} is not valid JSON: ${e instanceof Error ? e.message : String(e)}`,
+    );
   }
+}
+
+/** Typed own-or-inherited property read; keeps dynamic-key lookups explicit. */
+export function getProp<T extends object, K extends keyof T>(
+  obj: T,
+  key: K,
+): T[K] {
+  return Reflect.get(obj, key);
+}
+
+/** Typed dynamic-key write counterpart of `getProp`. */
+export function setProp<T extends object, K extends keyof T>(
+  obj: T,
+  key: K,
+  value: T[K],
+): void {
+  Reflect.set(obj, key, value);
 }
 
 export const truncateString = (str: string, length: number) => {

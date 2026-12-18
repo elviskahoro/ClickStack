@@ -50,6 +50,7 @@ import {
   getClickHouseErrorType,
   isClickHouseError,
 } from '@/utils/clickhouseErrors';
+import { getProp } from '@/utils/common';
 import { trimToolResponse } from '@/utils/trimToolResponse';
 import type { ExternalDashboardTileWithId } from '@/utils/zod';
 import { externalDashboardTileSchemaWithId } from '@/utils/zod';
@@ -207,8 +208,7 @@ function countDistinctGroups(
   if (resolvable.length === 0) return null;
   const seen = new Set<string>();
   for (const row of data) {
-    // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-    seen.add(JSON.stringify(resolvable.map(seg => row[seg])));
+    seen.add(JSON.stringify(resolvable.map(seg => getProp(row, seg))));
   }
   return seen.size;
 }
@@ -361,10 +361,10 @@ function isEmptyResult(result: unknown): boolean {
   if (result == null) return true;
   if (Array.isArray(result)) return result.length === 0;
   if (typeof result === 'object' && result !== null) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-    const obj = result as Record<string, unknown>;
-    if (Array.isArray(obj.data) && obj.data.length === 0) return true;
-    if (obj.rows != null && Number(obj.rows) === 0) return true;
+    const data = 'data' in result ? result.data : undefined;
+    const rows = 'rows' in result ? result.rows : undefined;
+    if (Array.isArray(data) && data.length === 0) return true;
+    if (rows != null && Number(rows) === 0) return true;
   }
   return false;
 }
@@ -443,9 +443,8 @@ export function assertSourceKindMatchesSelect(
   if (typeof select === 'string') return null;
   if (!Array.isArray(select)) return null;
 
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-  const metricItemCount = (select as SelectItemForKindCheck[]).filter(
-    item =>
+  const metricItemCount = select.filter(
+    (item: SelectItemForKindCheck | null) =>
       typeof item === 'object' &&
       item !== null &&
       typeof item.metricType === 'string' &&
@@ -560,8 +559,7 @@ export async function runConfigTile(
         {
           where: builderConfig.where ?? '',
           whereLanguage:
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-            (builderConfig.whereLanguage as 'lucene' | 'sql') ?? 'lucene',
+            builderConfig.whereLanguage === 'sql' ? 'sql' : 'lucene',
           bodyExpression: selectStr || undefined,
           variables: options?.variables,
           // Forward the batch deadline's abort signal so an event-patterns

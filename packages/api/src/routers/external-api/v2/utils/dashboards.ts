@@ -1241,7 +1241,7 @@ export function convertToInternalTileConfig(
   // We know that the resulting object will conform to SavedChartConfig since we're just
   // removing null properties and anything that is null will just be undefined instead.
 
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- omitBy(isNil) only drops null/undefined keys (see above), so the result still conforms to SavedChartConfig
   const strippedConfig = _.omitBy(internalConfig, _.isNil) as SavedChartConfig;
 
   // Mirror the spread-conditional pattern used in `convertTileToExternalChart`:
@@ -1682,7 +1682,7 @@ export function convertExternalTilesToInternal(
     }
     // Fallback for tiles with neither config nor series; treat as empty series tile.
     // This shouldn't happen with valid input, but matches the previous behavior.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both type guards failed, so the tile is outside the union; legacy fallback treats it as an empty series tile
     return translateExternalChartToTileConfig(tileWithId as SeriesTile);
   });
 }

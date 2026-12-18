@@ -4,6 +4,8 @@ import {
 } from '@hyperdx/common-utils/dist/types';
 import { z } from 'zod/v3';
 
+import { getProp } from '@/utils/common';
+
 import { sanitizeMetricTables } from './metricKinds';
 
 // Flat z.object re-validated at runtime against SourceSchemaNoId: the MCP SDK
@@ -534,10 +536,9 @@ function stripMongooseId(value: unknown): unknown {
   if (value == null || typeof value !== 'object' || Array.isArray(value)) {
     return value;
   }
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-  const { _id, ...rest } = value as Record<string, unknown>;
-  void _id;
-  return rest;
+  return Object.fromEntries(
+    Object.entries(value).filter(([key]) => key !== '_id'),
+  );
 }
 
 /**
@@ -568,10 +569,7 @@ export function extractSourceConfig(
       case 'tableName':
         return from.tableName;
       case 'metricTables':
-        return sanitizeMetricTables(
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-          source.metricTables as Record<string, unknown> | undefined,
-        );
+        return sanitizeMetricTables(source.metricTables);
       case 'metadataMaterializedViews':
         return stripMongooseId(source.metadataMaterializedViews);
       case 'materializedViews':
@@ -579,8 +577,7 @@ export function extractSourceConfig(
           ? source.materializedViews.map(stripMongooseId)
           : source.materializedViews;
       default:
-        // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-        return source[key];
+        return getProp(source, key);
     }
   };
 

@@ -105,18 +105,15 @@ export function updateTeamClickhouseSettings(
   teamId: ObjectId,
   settings: TeamClickHouseSettingsUpdate,
 ) {
-  const $set: Record<string, any> = {};
-  const $unset: Record<string, any> = {};
-
-  for (const [key, value] of Object.entries(settings)) {
-    if (value === null) {
-      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-      $unset[key] = '';
-    } else if (value !== undefined) {
-      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-      $set[key] = value;
-    }
-  }
+  const settingEntries = Object.entries(settings);
+  const $set: Record<string, any> = Object.fromEntries(
+    settingEntries.filter(([, value]) => value !== null && value !== undefined),
+  );
+  const $unset: Record<string, any> = Object.fromEntries(
+    settingEntries
+      .filter(([, value]) => value === null)
+      .map(([key]) => [key, '']),
+  );
 
   const update: Record<string, any> = {};
   if (Object.keys($set).length > 0) update.$set = $set;

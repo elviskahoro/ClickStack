@@ -32,19 +32,22 @@ import {
   populatedRefOrNull,
   resolveAlertDisplayFields,
 } from '@/utils/alerts';
+import { getProp, setProp } from '@/utils/common';
 import {
   ExternalAlertChartConfig,
   ExternalDashboardFilterWithId,
 } from '@/utils/zod';
 
 /** Returns a new object containing only the truthy, requested keys from the original object */
-const pickIfTruthy = <T, K extends keyof T>(obj: T, keys: K[]): Partial<T> => {
+const pickIfTruthy = <T extends object, K extends keyof T>(
+  obj: T,
+  keys: K[],
+): Partial<T> => {
   const result: Partial<T> = {};
   for (const key of keys) {
-    // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-    if (obj[key]) {
-      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-      result[key] = obj[key];
+    const value = getProp(obj, key);
+    if (value) {
+      setProp(result, key, value);
     }
   }
   return result;

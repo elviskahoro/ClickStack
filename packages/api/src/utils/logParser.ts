@@ -110,18 +110,14 @@ export const mapObjectToKeyValuePairs = (
     'string.values': [],
   };
   const pushArray = (
-    type: 'bool' | 'number' | 'string',
+    names: string[],
+    values: (number | string)[],
     keyPath: string,
     value: number | string, // Note that booleans are converted to 0 or 1
   ) => {
-    const keyNames = `${type}.names`;
-    const keyValues = `${type}.values`;
-    // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-    if (output[keyNames].length < maxArrayLength) {
-      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-      output[keyNames].push(keyPath);
-      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-      output[keyValues].push(value);
+    if (names.length < maxArrayLength) {
+      names.push(keyPath);
+      values.push(value);
       return true;
     }
     return false;
@@ -137,17 +133,32 @@ export const mapObjectToKeyValuePairs = (
     for (const [key, value] of jsonIt) {
       const compoundKeyPath = key.join('.');
       if (!reachedNumberMaxLength && _.isNumber(value)) {
-        pushed = pushArray('number', compoundKeyPath, value);
+        pushed = pushArray(
+          output['number.names'],
+          output['number.values'],
+          compoundKeyPath,
+          value,
+        );
         if (!pushed) {
           reachedNumberMaxLength = true;
         }
       } else if (!reachedBoolMaxLength && _.isBoolean(value)) {
-        pushed = pushArray('bool', compoundKeyPath, value ? 1 : 0);
+        pushed = pushArray(
+          output['bool.names'],
+          output['bool.values'],
+          compoundKeyPath,
+          value ? 1 : 0,
+        );
         if (!pushed) {
           reachedBoolMaxLength = true;
         }
       } else if (!reachedStringMaxLength && _.isString(value)) {
-        pushed = pushArray('string', compoundKeyPath, value);
+        pushed = pushArray(
+          output['string.names'],
+          output['string.values'],
+          compoundKeyPath,
+          value,
+        );
         if (!pushed) {
           reachedStringMaxLength = true;
         }

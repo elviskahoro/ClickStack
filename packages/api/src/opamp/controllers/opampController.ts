@@ -466,8 +466,7 @@ export class OpampController {
           // Decode the AgentToServer message. The decoded protobuf is loosely
           // typed (a generic Message), so field access is via `any` here — the
           // same way processAgentStatus consumes it below.
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-          const agentToServer = decodeAgentToServer(req.body) as any;
+          const agentToServer: any = decodeAgentToServer(req.body);
           logger.debug({ agentToServer }, 'agentToServer');
           logger.debug(
             `Received message from agent: ${agentToServer.instanceUid?.toString(

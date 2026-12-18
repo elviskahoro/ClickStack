@@ -12,7 +12,7 @@ import {
   markRejectedLogin,
 } from '@/middleware/loginRateLimiter';
 import TeamInvite from '@/models/teamInvite';
-import User from '@/models/user'; // TODO -> do not import model directly
+import User, { getPassportUserModel } from '@/models/user'; // TODO -> do not import model directly
 import { setupTeamDefaults } from '@/setupDefaults';
 import logger from '@/utils/logger';
 import passport from '@/utils/passport';
@@ -95,8 +95,7 @@ router.post(
         return res.status(409).json({ error: 'teamAlreadyExists' });
       }
 
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-      (User as any).register(
+      getPassportUserModel().register(
         new User({ email }),
         password,
         async (err: Error, user: any) => {
@@ -180,8 +179,7 @@ router.post('/team/setup/:token', async (req, res, next) => {
       return res.status(401).send('Invalid token');
     }
 
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-    (User as any).register(
+    getPassportUserModel().register(
       new User({
         email: teamInvite.email,
         name: teamInvite.email,

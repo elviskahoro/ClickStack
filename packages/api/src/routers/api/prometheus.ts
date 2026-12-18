@@ -99,8 +99,7 @@ export function parseDuration(value: string | number): number {
   if (typeof value === 'number') return value;
   const num = Number(value);
   if (!isNaN(num)) return num;
-  // oxlint-disable-next-line security/detect-unsafe-regex -- bounded pattern, no catastrophic backtracking
-  const match = value.match(/^(\d+(?:\.\d+)?)(ms|s|m|h|d|w|y)$/);
+  const match = value.match(/^(\d+|\d+\.\d+)(ms|s|m|h|d|w|y)$/);
   if (!match) throw new Error(`Invalid duration: ${value}`);
   const n = parseFloat(match[1]);
   switch (match[2]) {
@@ -125,12 +124,9 @@ export function parseDuration(value: string | number): number {
 
 /** Merge query params and body (supports both GET and POST) */
 function getParams(req: express.Request): Record<string, string> {
-  return {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-    ...(req.query as Record<string, string>),
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-    ...(req.body as Record<string, string>),
-  };
+  const params: Record<string, string> = {};
+  Object.assign(params, req.query, req.body);
+  return params;
 }
 
 /** The request's team as the string the PromQL controller takes. */
@@ -282,9 +278,11 @@ async function proxyToPrometheus(
     const cause = err instanceof Error ? (err.cause ?? err) : err;
     let detail: string;
     if (cause && typeof cause === 'object' && 'code' in cause) {
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-      const c = cause as { code: string; message?: string };
-      detail = c.message ? `${c.code}: ${c.message}` : c.code;
+      const code = String(cause.code);
+      detail =
+        'message' in cause && cause.message
+          ? `${code}: ${cause.message}`
+          : code;
     } else if (cause instanceof Error) {
       detail = cause.message;
     } else {
@@ -334,7 +332,7 @@ async function proxyToPrometheus(
   }
 
   try {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- fetch's ReadableStream (DOM lib) and node:stream/web's are structurally identical but nominally different types
     await pipeline(Readable.fromWeb(upstreamResp.body as any), res);
   } catch (err) {
     // A client that navigates away mid-body makes `pipeline` reject too. That is

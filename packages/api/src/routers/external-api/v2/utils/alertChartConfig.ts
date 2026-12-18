@@ -55,7 +55,7 @@ export function convertExternalAlertChartConfigToInternal(
   // The converter never emits a PromQL variant or an embedded `alert` for the
   // display types the alert schema admits, so dropping `alert` yields a valid
   // AlertChartConfig.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see the comment above: omit() widens the union and loses the PromQL exclusion
   const internal = omit(config, ['alert']) as AlertChartConfig;
   if (!external.name) {
     // Synthetic-tile artifact: the converter wrote name: ''.
@@ -81,6 +81,13 @@ const EXTERNAL_ALERT_DISPLAY_TYPES = [
 
 type ExternalAlertDisplayType = (typeof EXTERNAL_ALERT_DISPLAY_TYPES)[number];
 
+const isExternalAlertDisplayType = (
+  displayType: DisplayType,
+): displayType is ExternalAlertDisplayType =>
+  (EXTERNAL_ALERT_DISPLAY_TYPES as readonly DisplayType[]).includes(
+    displayType,
+  );
+
 /**
  * External dialect spelling -> internal spelling for top-level config keys.
  * Exported for the schema drift-guard test.
@@ -90,6 +97,9 @@ export const EXTERNAL_TO_INTERNAL_KEY: Record<string, string> = {
   connectionId: 'connection',
   asRatio: 'seriesReturnType',
 };
+const EXTERNAL_TO_INTERNAL_KEY_MAP = new Map(
+  Object.entries(EXTERNAL_TO_INTERNAL_KEY),
+);
 
 /**
  * Internal fields the external round-trip drops but which have no effect on
@@ -234,8 +244,7 @@ function isRepresentableExternally(
   // so it cannot drift when the external dialect gains fields.
   const representableKeys = new Set(
     Object.keys(memberSchema.shape).map(
-      // oxlint-disable-next-line security/detect-object-injection -- key comes from a fixed internal key set, not user input
-      key => EXTERNAL_TO_INTERNAL_KEY[key] ?? key,
+      key => EXTERNAL_TO_INTERNAL_KEY_MAP.get(key) ?? key,
     ),
   );
 
@@ -331,11 +340,8 @@ export function convertAlertChartConfigToExternal(
   const displayType = config.displayType;
   if (
     displayType == null ||
-    !(EXTERNAL_ALERT_DISPLAY_TYPES as readonly DisplayType[]).includes(
-      displayType,
-    ) ||
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing is guaranteed by surrounding validation; a guard would not change behavior
-    !isRepresentableExternally(config, displayType as ExternalAlertDisplayType)
+    !isExternalAlertDisplayType(displayType) ||
+    !isRepresentableExternally(config, displayType)
   ) {
     logger.warn(
       { displayType },

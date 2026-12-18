@@ -1,3 +1,4 @@
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import type { Metadata } from '@hyperdx/common-utils/dist/core/metadata';
 import {
   errorStatusPredicateSql,
@@ -14,7 +15,6 @@ import {
   type TTraceSource,
 } from '@hyperdx/common-utils/dist/types';
 
-import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { durationDivisor, mcpQuerySettings } from '@/mcp/tools/trace/shared';
 
 import type { WindowStats } from './rank';

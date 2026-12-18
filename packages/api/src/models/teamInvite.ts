@@ -1,4 +1,5 @@
 import mongoose, { Schema } from 'mongoose';
+
 import { TEAM_INVITE_TTL_MS, ttlIndexOptions } from '@/models/ttl';
 
 interface ITeamInvite {

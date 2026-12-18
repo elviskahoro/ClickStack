@@ -3,9 +3,9 @@ import {
   AlertNotificationTargetTiming,
 } from '@hyperdx/common-utils/dist/types';
 import mongoose, { Schema } from 'mongoose';
-import { ALERT_HISTORY_TTL_MS, ttlIndexOptions } from '@/models/ttl';
 
 import { AlertState, IAlertError } from '@/models/alert';
+import { ALERT_HISTORY_TTL_MS, ttlIndexOptions } from '@/models/ttl';
 
 import type { ObjectId } from '.';
 

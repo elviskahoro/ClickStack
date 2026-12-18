@@ -1,3 +1,4 @@
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import {
   chSql,
   concatChSql,
@@ -10,7 +11,6 @@ import { getMetadata } from '@hyperdx/common-utils/dist/core/metadata';
 import { SourceKind } from '@hyperdx/common-utils/dist/types';
 import { z } from 'zod/v3';
 
-import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import {
   clickHouseErrorResult,

@@ -1,8 +1,8 @@
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { quoteIdentifierIfNeeded } from '@hyperdx/common-utils/dist/core/metadata';
 import { SourceKind } from '@hyperdx/common-utils/dist/types';
 import { trace } from '@opentelemetry/api';
 
-import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import {
   clickHouseErrorResult,

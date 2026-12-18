@@ -4,8 +4,8 @@
 import PQueue from '@esm2cjs/p-queue';
 import * as clickhouse from '@hyperdx/common-utils/dist/clickhouse';
 import {
-  chSqlToAliasMap,
   type BaseClickhouseClient as ClickhouseClient,
+  chSqlToAliasMap,
   type QueryAttribution,
   ResponseJSON,
 } from '@hyperdx/common-utils/dist/clickhouse';

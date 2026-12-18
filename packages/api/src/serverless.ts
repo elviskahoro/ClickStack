@@ -21,10 +21,10 @@
  * any code that spawns long-lived timers/intervals — Vercel functions are
  * killed shortly after the response is sent.
  */
-import type { IncomingMessage, ServerResponse } from 'http';
-
 // Must stay first: it writes the Mongo CA file before api-app connects.
 import './mongoCa';
+
+import type { IncomingMessage, ServerResponse } from 'http';
 import { serializeError } from 'serialize-error';
 
 import app from './api-app';

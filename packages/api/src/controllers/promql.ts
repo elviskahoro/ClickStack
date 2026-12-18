@@ -16,7 +16,6 @@ import { z } from 'zod/v3';
 
 import { ClickhouseClient } from '@/clickhouse';
 import { getConnectionById } from '@/controllers/connection';
-import { Api400Error } from '@/utils/errors';
 import { getSource } from '@/controllers/sources';
 import {
   connectionPrometheusHttpApiSupport,
@@ -28,6 +27,7 @@ import {
   queryLabelValues,
   queryRangeViaTableFunction,
 } from '@/controllers/timeseriesEngine';
+import { Api400Error } from '@/utils/errors';
 import { withSpan } from '@/utils/instrumentation';
 import {
   readBoundedBody,

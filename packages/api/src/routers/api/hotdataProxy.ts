@@ -1,6 +1,6 @@
-import { performance } from 'perf_hooks';
 import { HotdataClient } from '@hyperdx/common-utils/dist/clickhouse/hotdata';
 import express from 'express';
+import { performance } from 'perf_hooks';
 import { z } from 'zod/v3';
 import { validateRequest } from 'zod-express-middleware';
 

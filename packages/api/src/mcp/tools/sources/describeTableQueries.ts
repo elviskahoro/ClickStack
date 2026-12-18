@@ -1,4 +1,5 @@
 import type { ClickHouseSettings } from '@clickhouse/client-common';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import {
   type ChSql,
   chSql,
@@ -10,7 +11,6 @@ import type {
 } from '@hyperdx/common-utils/dist/core/metadata';
 import { getDistributedTableArgs } from '@hyperdx/common-utils/dist/core/utils';
 
-import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { MCP_CLICKHOUSE_SETTINGS } from '@/mcp/tools/query/helpers';
 import logger from '@/utils/logger';
 

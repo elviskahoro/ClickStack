@@ -1,4 +1,5 @@
 import { type ClickHouseSettings } from '@clickhouse/client-common';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { getHeatmapMode } from '@hyperdx/common-utils/dist/core/heatmap';
 import { getMetadata } from '@hyperdx/common-utils/dist/core/metadata';
 import { PromqlChartError } from '@hyperdx/common-utils/dist/core/promqlChart';
@@ -26,7 +27,6 @@ import {
 import { ObjectId } from 'mongodb';
 import ms from 'ms';
 
-import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { PromQLQueryError } from '@/controllers/promql';
 import type { McpContext } from '@/mcp/tools/types';
 import {

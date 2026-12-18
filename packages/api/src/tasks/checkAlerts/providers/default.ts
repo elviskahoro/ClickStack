@@ -1,4 +1,5 @@
 import PQueue from '@esm2cjs/p-queue';
+import type { BaseClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { displayTypeSupportsRawSqlAlerts } from '@hyperdx/common-utils/dist/core/utils';
 import { isRawSqlSavedChartConfig } from '@hyperdx/common-utils/dist/guards';
 import {
@@ -11,7 +12,6 @@ import ms from 'ms';
 import { serializeError } from 'serialize-error';
 import { URLSearchParams } from 'url';
 
-import type { BaseClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { createClickhouseClient } from '@/clickhouse';
 import * as config from '@/config';
 import { ALERT_HISTORY_QUERY_CONCURRENCY } from '@/controllers/alertHistory';

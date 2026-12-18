@@ -2,6 +2,7 @@ import type {
   ClickHouseSettings,
   ResponseJSON,
 } from '@hyperdx/common-utils/dist/clickhouse';
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import type { Metadata } from '@hyperdx/common-utils/dist/core/metadata';
 import {
   generateTimeWindowsDescending,
@@ -13,7 +14,6 @@ import type {
 } from '@hyperdx/common-utils/dist/types';
 import { trace } from '@opentelemetry/api';
 
-import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import {
   MCP_TIMEOUT_GRACE_MS,
   MCP_TOOL_TIMEOUT_MS,

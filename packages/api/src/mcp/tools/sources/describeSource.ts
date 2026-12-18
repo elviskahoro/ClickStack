@@ -1,3 +1,4 @@
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import {
   convertCHDataTypeToJSType,
   filterColumnMetaByType,
@@ -12,7 +13,6 @@ import { trace } from '@opentelemetry/api';
 import SqlString from 'sqlstring';
 import { z } from 'zod/v3';
 
-import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { READ_ONLY_TOOL } from '@/mcp/tools/annotations';
 import type { McpContext, ToolRegistrar, ToolResult } from '@/mcp/tools/types';
 import {

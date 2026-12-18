@@ -1,3 +1,4 @@
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import { getMetadata } from '@hyperdx/common-utils/dist/core/metadata';
 import { getSourceTableFilters } from '@hyperdx/common-utils/dist/core/searchChartConfig';
 import {
@@ -19,7 +20,6 @@ import type {
 import { DisplayType, SourceKind } from '@hyperdx/common-utils/dist/types';
 import { trace } from '@opentelemetry/api';
 
-import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import type { McpContext } from '@/mcp/tools/types';
 import {
   getMcpClickhouseClient,

@@ -1,3 +1,4 @@
+import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import {
   type ChSql,
   chSql,
@@ -7,7 +8,6 @@ import {
 import type { getMetadata } from '@hyperdx/common-utils/dist/core/metadata';
 import SqlString from 'sqlstring';
 
-import type { BaseClickhouseClient as ClickhouseClient } from '@hyperdx/common-utils/dist/clickhouse';
 import logger from '@/utils/logger';
 
 import type { MetricEntry } from './listMetricsPage';

@@ -8,6 +8,7 @@
  * platform owns the schedule and each invocation runs the task once.
  */
 import './mongoCa';
+
 import { connectDB } from './models';
 import CheckAlertTask from './tasks/checkAlerts';
 import MongoRetentionTask from './tasks/mongoRetention';

@@ -11,6 +11,17 @@ const hotdataResponse = (body: object, status = 200) =>
     headers: { 'Content-Type': 'application/json' },
   });
 
+const firstFetchCall = () => {
+  const call = mockFetch.mock.calls.at(0);
+  if (!call) throw new Error('fetch was not called');
+  const init: RequestInit = call[1] ?? {};
+  return {
+    url: String(call[0]),
+    headers: new Headers(init.headers),
+    body: JSON.parse(String(init.body)),
+  };
+};
+
 describe('hotdata-proxy router', () => {
   const server = getServer();
 
@@ -53,13 +64,12 @@ describe('hotdata-proxy router', () => {
       .expect(200);
 
     expect(res.body).toEqual({ columns: ['n'], rows: [[3]], row_count: 1 });
-    const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+    const { url, headers } = firstFetchCall();
     expect(url).toBe('https://api.hotdata.test/v1/query');
-    const headers = init.headers as Record<string, string>;
-    expect(headers.Authorization).toBe('Bearer hd-secret-key');
-    expect(headers['X-Workspace-Id']).toBe('ws-1');
-    expect(headers['X-Database-Id']).toBe('db-1');
-    expect(JSON.parse(init.body as string)).toMatchObject({
+    expect(headers.get('Authorization')).toBe('Bearer hd-secret-key');
+    expect(headers.get('X-Workspace-Id')).toBe('ws-1');
+    expect(headers.get('X-Database-Id')).toBe('db-1');
+    expect(firstFetchCall().body).toMatchObject({
       sql: 'SELECT {x:UInt8} AS n',
       dialect: 'clickhouse',
       params: { x: 3 },
@@ -118,8 +128,7 @@ describe('hotdata-proxy router', () => {
         .expect(200);
 
       expect(res.body).toEqual({ success: true });
-      const [, init] = mockFetch.mock.calls[0] as [string, RequestInit];
-      expect(JSON.parse(init.body as string).sql).toBe('SELECT 1');
+      expect(firstFetchCall().body.sql).toBe('SELECT 1');
     });
 
     it('fails without echoing the upstream response or the key', async () => {

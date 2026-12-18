@@ -44,6 +44,32 @@ describe('HotdataClient', () => {
     expect(j.rows).toBe(1);
   });
 
+  it('names unaliased expression columns the way ClickHouse does', async () => {
+    const f = ok({
+      columns: ['Timestamp', 'round(main.t.Duration / Float64(1000000))'],
+      rows: [['2026-12-17T10:00:00', 3]],
+      row_count: 1,
+    });
+    const j: any = await (
+      await mk(f).query({
+        query: 'SELECT Timestamp, round(Duration / 1e6) FROM t',
+      })
+    ).json();
+    expect(j.meta.map((m: any) => m.name)).toEqual([
+      'Timestamp',
+      'round(Duration / 1e6)',
+    ]);
+  });
+
+  it('answers EXPLAIN ESTIMATE without calling Hotdata', async () => {
+    const f = ok({});
+    const j: any = await (
+      await mk(f).query({ query: 'EXPLAIN ESTIMATE SELECT 1 FROM t' })
+    ).json();
+    expect(f).not.toHaveBeenCalled();
+    expect(j.rows).toBe(0);
+  });
+
   it('supports JSONEachRow and JSONCompact', async () => {
     const body = { columns: ['a'], rows: [[1], [2]], row_count: 2 };
     expect(

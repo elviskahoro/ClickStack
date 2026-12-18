@@ -1,4 +1,4 @@
-import { rewriteForHotdata as r } from '../hotdataRewrites';
+import { rewriteForHotdata as r, selectListNames } from '../hotdataRewrites';
 
 describe('rewriteForHotdata', () => {
   it('rewrites bitAnd, including nested and inside other calls', () => {
@@ -47,5 +47,30 @@ describe('rewriteForHotdata', () => {
         'WHERE x = 1 AND indexHint((_part, _part_offset) IN (SELECT tuple(_part, _part_offset) FROM t))',
       ),
     ).toBe('WHERE x = 1 AND true');
+  });
+});
+
+describe('selectListNames', () => {
+  it('names columns like ClickHouse: alias, else the expression text', () => {
+    expect(
+      selectListNames(
+        "SELECT Timestamp, round(Duration / 1e6), count() AS c, toStartOfInterval(toDateTime(Timestamp), INTERVAL 30 minute) AS `__hdx_time_bucket`, 'a,b' FROM t WHERE x = 1",
+      ),
+    ).toEqual([
+      'Timestamp',
+      'round(Duration / 1e6)',
+      'c',
+      '__hdx_time_bucket',
+      "'a,b'",
+    ]);
+  });
+
+  it('declines queries it cannot name', () => {
+    expect(selectListNames('SELECT * FROM t')).toBeUndefined();
+    expect(selectListNames('SELECT a.* FROM t a')).toBeUndefined();
+    expect(
+      selectListNames('WITH x AS (SELECT 1) SELECT * FROM x'),
+    ).toBeUndefined();
+    expect(selectListNames('SELECT 1')).toBeUndefined();
   });
 });

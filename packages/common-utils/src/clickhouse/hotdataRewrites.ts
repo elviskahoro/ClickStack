@@ -124,3 +124,59 @@ export function rewriteForHotdata(sql: string): string {
   );
   return t.replace(/\u0000(\d+)\u0000/g, (_m, i) => lits[Number(i)]);
 }
+
+/**
+ * Output column names of a plain `SELECT a, b AS c FROM ...`, as ClickHouse
+ * names them: the alias, else the expression text as written. Hotdata names
+ * unaliased expressions its own way (`round(main.t.Duration / Float64(1000000))`),
+ * so ClickStack cannot match the columns to its rows. Returns undefined for
+ * anything that is not a simple SELECT list (WITH, `*`, no FROM).
+ */
+export function selectListNames(sql: string): string[] | undefined {
+  const lits: string[] = [];
+  const t = splitQuoted(sql)
+    .map(({ text, quoted }) => {
+      if (!quoted) return text;
+      lits.push(text);
+      return `\u0000${lits.length - 1}\u0000`;
+    })
+    .join('');
+  const head = /^\s*SELECT\s+(?:DISTINCT\s+)?/i.exec(t);
+  if (!head) return undefined;
+  const items: string[] = [];
+  let depth = 0;
+  let cur = '';
+  let i = head[0].length;
+  let closed = false;
+  for (; i < t.length; i++) {
+    const c = t[i];
+    if (c === '(' || c === '[') depth++;
+    else if (c === ')' || c === ']') depth--;
+    if (depth === 0) {
+      if (c === ',') {
+        items.push(cur);
+        cur = '';
+        continue;
+      }
+      if (/\s/.test(c) && /^\s+FROM\b/i.test(t.slice(i))) {
+        closed = true;
+        break;
+      }
+    }
+    cur += c;
+  }
+  if (!closed) return undefined;
+  items.push(cur);
+  const restore = (x: string) =>
+    x.replace(/\u0000(\d+)\u0000/g, (_m, n) => lits[Number(n)]);
+  const names: string[] = [];
+  for (const raw of items) {
+    const item = raw.trim();
+    if (!item || item === '*' || /(^|\.)\*$/.test(item)) return undefined;
+    const alias = /\s+AS\s+(`[^`]+`|"[^"]+"|\w+)$/i.exec(item);
+    names.push(
+      restore(alias ? alias[1].replace(/^[`"]|[`"]$/g, '') : item).trim(),
+    );
+  }
+  return names;
+}

@@ -32,6 +32,34 @@ def resolve_env() -> dict:
         env["MONGO_URI"] = uri.replace("{ADDR}", address_dict["address"])
     return env
 
+def _exit_when_dumbodb_moves(env: dict, interval_s: float = 10.0) -> None:
+    """Restart this container when DumboDB's tunnel address changes.
+
+    MONGO_URI is fixed at process start. A redeploy restarts DumboDB on a new
+    port, and a `web` container that started earlier would keep retrying the old
+    one and answer 503 until it scaled down.
+    """
+    import os
+    import threading
+    import time
+
+    if "{ADDR}" not in os.environ.get("MONGO_URI", ""):
+        return
+    used = env["MONGO_URI"]
+
+    def watch() -> None:
+        while True:
+            time.sleep(interval_s)
+            try:
+                if resolve_env()["MONGO_URI"] != used:
+                    print("DumboDB address changed; exiting so Modal starts a fresh container")
+                    os._exit(0)
+            except Exception as e:  # a Dict blip must not kill a healthy container
+                print(f"address watch failed: {e}")
+
+    threading.Thread(target=watch, daemon=True).start()
+
+
 # Same build steps as vercel.json, with the API inlined into the Next server.
 node_image = (
     modal.Image.from_registry("node:22-bookworm-slim", add_python="3.14")
@@ -74,11 +102,13 @@ dumbodb_image = (
 @modal.web_server(3000, startup_timeout=120)
 def web():
     """Next.js app + inlined Express API (UI, /api/*)."""
+    env = resolve_env()
     subprocess.Popen(
         ["yarn", "workspace", "@hyperdx/app", "next", "start", "-p", "3000", "-H", "0.0.0.0"],
         cwd="/repo",
-        env=resolve_env(),
+        env=env,
     )
+    _exit_when_dumbodb_moves(env)
 
 
 @app.function(image=ingest_image, secrets=[secret], scaledown_window=60)

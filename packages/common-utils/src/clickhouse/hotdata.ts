@@ -1,6 +1,6 @@
 import type { BaseResultSet, DataFormat } from '@clickhouse/client-common';
 
-import { rewriteForHotdata } from './hotdataRewrites';
+import { rewriteForHotdata, selectListNames } from './hotdataRewrites';
 import {
   BaseClickhouseClient,
   ClickhouseClientOptions,
@@ -371,6 +371,15 @@ export class HotdataClient extends BaseClickhouseClient {
       abort_signal,
     );
     if (emulated) return emulated;
+    // ClickStack only checks that EXPLAIN ESTIMATE succeeds; Hotdata has no
+    // EXPLAIN in the clickhouse dialect and answers 500.
+    if (/^\s*EXPLAIN\s+ESTIMATE\b/i.test(query)) {
+      return {
+        columns: ['database', 'table', 'parts', 'rows', 'marks'],
+        rows: [],
+        row_count: 0,
+      };
+    }
     const inlined = inlineIdentifierParams(query, query_params);
     // ClickHouse trailing `FORMAT X` / SETTINGS are accepted and ignored by the
     // transpiler, so the SQL goes through otherwise unchanged.
@@ -396,6 +405,10 @@ export class HotdataClient extends BaseClickhouseClient {
         res.status,
         body?.error?.code,
       );
+    }
+    const names = selectListNames(inlined.sql);
+    if (names && names.length === body.columns?.length) {
+      body.columns = names;
     }
     return body as HotdataQueryResponse;
   }

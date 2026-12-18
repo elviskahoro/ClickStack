@@ -18,6 +18,7 @@ import { useQuery, UseQueryOptions } from '@tanstack/react-query';
 import { IS_LOCAL_MODE } from '@/config';
 import {
   getLocalConnections,
+  ensureHotdataConnectionIds,
   hotdataConnectionIds as knownHotdataConnectionIds,
   useConnections,
 } from '@/connection';
@@ -42,10 +43,12 @@ export const getClickhouseClient = (
     attribution: QueryAttribution;
     /** Connections that run on Hotdata; their queries use the hotdata-proxy. */
     hotdataConnectionIds?: ReadonlySet<string>;
+    hotdataReady?: () => Promise<void>;
   },
 ): ClickhouseClient => {
   options = {
     hotdataConnectionIds: knownHotdataConnectionIds,
+    hotdataReady: ensureHotdataConnectionIds,
     ...options,
   };
   if (IS_LOCAL_MODE) {

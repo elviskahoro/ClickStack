@@ -54,6 +54,23 @@ function rememberHotdataConnections(connections: Connection[]): Connection[] {
   return connections;
 }
 
+let hotdataIdsLoading: Promise<void> | undefined;
+
+/** Fills the shared Hotdata id set once, independent of React. Never rejects:
+ *  on failure the next query retries. */
+export function ensureHotdataConnectionIds(): Promise<void> {
+  if (IS_LOCAL_MODE) return Promise.resolve();
+  hotdataIdsLoading ??= (
+    hdxServer('connections').json() as Promise<Connection[]>
+  )
+    .then(rememberHotdataConnections)
+    .then(() => undefined)
+    .catch(() => {
+      hotdataIdsLoading = undefined;
+    });
+  return hotdataIdsLoading;
+}
+
 export function useConnections() {
   return useQuery<Connection[]>({
     queryKey: ['connections'],

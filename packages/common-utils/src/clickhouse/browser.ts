@@ -112,15 +112,20 @@ export class ClickhouseClient extends BaseClickhouseClient {
   /** Connections that run on Hotdata. Their queries go to the API's
    *  hotdata-proxy route instead of the ClickHouse HTTP proxy. */
   private readonly hotdataConnectionIds: ReadonlySet<string>;
+  /** Resolves once `hotdataConnectionIds` is filled. Queries wait on it so one
+   *  issued before connections load is not sent to the ClickHouse proxy. */
+  private readonly hotdataReady?: () => Promise<void>;
 
   constructor(
     options: ClickhouseClientOptions & {
       hotdataConnectionIds?: ReadonlySet<string>;
+      hotdataReady?: () => Promise<void>;
     },
   ) {
     // Log queries to devtools by default so SQL stays inspectable in all builds
     super({ ...options, customLogger: options.customLogger ?? consoleLogger });
     this.hotdataConnectionIds = options.hotdataConnectionIds ?? new Set();
+    this.hotdataReady = options.hotdataReady;
   }
 
   private async queryHotdataProxy<Format extends DataFormat>({
@@ -203,6 +208,7 @@ export class ClickhouseClient extends BaseClickhouseClient {
     queryId,
     shouldSkipApplySettings,
   }: QueryInputs<Format>): Promise<BaseResultSet<ReadableStream, Format>> {
+    if (connectionId && this.hotdataReady) await this.hotdataReady();
     if (connectionId && this.hotdataConnectionIds.has(connectionId)) {
       return this.queryHotdataProxy({
         query,

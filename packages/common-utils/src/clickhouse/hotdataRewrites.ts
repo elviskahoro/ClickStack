@@ -64,6 +64,7 @@ const rewriteCall = (
   arity: number,
   fn: (args: string[]) => string,
 ): string => {
+  // oxlint-disable-next-line security/detect-non-literal-regexp -- name is a fixed internal function name
   const re = new RegExp(`\\b${name}\\s*\\(`, 'i');
   let out = '';
   let rest = s;
@@ -115,6 +116,7 @@ export function rewriteForHotdata(sql: string): string {
   t = rewriteCall(t, 'indexHint', 1, () => 'true');
   // hotdata-cli#386: LIMIT n BY loses identifier case; quote bare names.
   t = t.replace(
+    // oxlint-disable-next-line security/detect-unsafe-regex -- lazy bounded class followed by a lookahead; no catastrophic backtracking on SQL input
     /\bLIMIT\s+(\d+)(\s+OFFSET\s+\d+)?\s+BY\s+([\w\s,."]+?)(?=\s+(?:SETTINGS|FORMAT|UNION|LIMIT|OFFSET)\b|\s*\)|\s*$|;)/gi,
     (_m, n, off, cols: string) =>
       `LIMIT ${n}${off ?? ''} BY ${cols

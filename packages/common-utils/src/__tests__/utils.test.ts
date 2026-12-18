@@ -1363,7 +1363,7 @@ describe('utils', () => {
       // Explicitly absent rather than an empty array, which the import would
       // read as "matches no tiles". Both are queried filters, pinned above.
       for (const index of [2, 3]) {
-        const filter = template.filters![index];
+        const filter = template.filters!.at(index)!;
         expect(filter.type).toBe('QUERY_EXPRESSION');
         expect(
           filter.type === 'QUERY_EXPRESSION' && filter.appliesToSourceIds,

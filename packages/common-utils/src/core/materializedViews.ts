@@ -28,15 +28,17 @@ import {
 } from './utils';
 
 // ClickHouse named time-bucketing functions and their granularity equivalents.
-const NAMED_BUCKET_FUNCTIONS: Record<string, SQLInterval> = {
-  toStartOfSecond: '1 second',
-  toStartOfMinute: '1 minute',
-  toStartOfFiveMinutes: '5 minute',
-  toStartOfTenMinutes: '10 minute',
-  toStartOfFifteenMinutes: '15 minute',
-  toStartOfHour: '1 hour',
-  toStartOfDay: '1 day',
-};
+const NAMED_BUCKET_FUNCTIONS = new Map<string, SQLInterval>(
+  Object.entries({
+    toStartOfSecond: '1 second',
+    toStartOfMinute: '1 minute',
+    toStartOfFiveMinutes: '5 minute',
+    toStartOfTenMinutes: '10 minute',
+    toStartOfFifteenMinutes: '15 minute',
+    toStartOfHour: '1 hour',
+    toStartOfDay: '1 day',
+  } satisfies Record<string, SQLInterval>),
+);
 
 const VALID_INTERVAL_UNITS = new Set(['second', 'minute', 'hour', 'day']);
 
@@ -56,12 +58,12 @@ function findToStartOfCalls(
   const n = input.length;
   let i = 0;
 
-  // Skip the rest of a quoted region starting at `input[start]`.
+  // Skip the rest of a quoted region starting at `input.charAt(start)`.
   // Returns the index of the character just past the closing quote.
   const skipQuoted = (start: number, quote: string): number => {
     let p = start + 1;
     while (p < n) {
-      const c = input[p];
+      const c = input.charAt(p);
       if (c === '\\' && p + 1 < n) {
         p += 2;
         continue;
@@ -73,7 +75,7 @@ function findToStartOfCalls(
   };
 
   while (i < n) {
-    const ch = input[i];
+    const ch = input.charAt(i);
 
     if (ch === "'" || ch === '"' || ch === '`') {
       i = skipQuoted(i, ch);
@@ -82,14 +84,14 @@ function findToStartOfCalls(
 
     // Try to read an identifier starting at a word boundary. A preceding
     // identifier character would mean we're mid-token (e.g. `fooToStartOf…`).
-    const atBoundary = i === 0 || !isIdentChar(input[i - 1]);
+    const atBoundary = i === 0 || !isIdentChar(input.charAt(i - 1));
     if (!atBoundary || !isIdentChar(ch)) {
       i++;
       continue;
     }
 
     let j = i;
-    while (j < n && isIdentChar(input[j])) j++;
+    while (j < n && isIdentChar(input.charAt(j))) j++;
     const ident = input.substring(i, j);
 
     if (!ident.startsWith('toStartOf')) {
@@ -99,8 +101,8 @@ function findToStartOfCalls(
 
     // Expect '(' (possibly after whitespace) for this to be a call.
     let k = j;
-    while (k < n && isWhitespace(input[k])) k++;
-    if (input[k] !== '(') {
+    while (k < n && isWhitespace(input.charAt(k))) k++;
+    if (input.charAt(k) !== '(') {
       i = j;
       continue;
     }
@@ -110,7 +112,7 @@ function findToStartOfCalls(
     let depth = 1;
     let p = argStart;
     while (p < n && depth > 0) {
-      const c = input[p];
+      const c = input.charAt(p);
       if (c === "'" || c === '"' || c === '`') {
         p = skipQuoted(p, c);
         continue;
@@ -163,8 +165,9 @@ export function inferGranularityFromMVSelect(
   asSelect: string,
 ): SQLInterval | undefined {
   for (const { fn, argsInner } of findToStartOfCalls(asSelect)) {
-    if (fn in NAMED_BUCKET_FUNCTIONS) {
-      return NAMED_BUCKET_FUNCTIONS[fn];
+    const namedBucket = NAMED_BUCKET_FUNCTIONS.get(fn);
+    if (namedBucket) {
+      return namedBucket;
     }
     if (fn === 'toStartOfInterval') {
       const args = splitAndTrimWithBracket(argsInner);
@@ -179,7 +182,7 @@ export function inferGranularityFromMVSelect(
 export function getNamedBucketFunction(
   granularity: SQLInterval,
 ): string | undefined {
-  for (const [fn, g] of Object.entries(NAMED_BUCKET_FUNCTIONS)) {
+  for (const [fn, g] of NAMED_BUCKET_FUNCTIONS) {
     if (g === granularity) return fn;
   }
   return undefined;
@@ -606,7 +609,7 @@ async function tryOptimizeConfig<C extends BuilderChartConfigWithOptDateRange>(
           return {
             ...originalCte,
             chartConfig:
-              cteOptimizationResults[index].optimizedConfig ??
+              cteOptimizationResults.at(index)?.optimizedConfig ??
               originalCte.chartConfig,
           };
         }),

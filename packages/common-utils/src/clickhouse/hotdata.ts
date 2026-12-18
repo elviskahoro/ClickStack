@@ -319,6 +319,7 @@ export class HotdataClient extends BaseClickhouseClient {
     const { sql } = inlineIdentifierParams(query, params);
     const lit = (v: string) => `'${v.replace(/'/g, "''")}'`;
     const describe =
+      // oxlint-disable-next-line security/detect-unsafe-regex -- anchored, single-pass DESCRIBE matcher over a short SQL statement
       /^\s*DESCRIBE\s+(?:TABLE\s+)?(?:"?([\w.-]+)"?\.)?"?([\w.-]+)"?\s*$/i.exec(
         sql.replace(/`/g, '"'),
       );

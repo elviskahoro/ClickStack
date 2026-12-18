@@ -476,7 +476,7 @@ export function replaceMacros(
         }
 
         const metricType = metricsTypeParseResult.data;
-        const table = metricTables[metricType];
+        const table = new Map(Object.entries(metricTables)).get(metricType);
         if (!table) {
           throw new MacroExpansionError(
             'sourceTable',

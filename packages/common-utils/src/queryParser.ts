@@ -1057,39 +1057,39 @@ function tokenizeExpression(expr: string): string[] | null {
   let i = 0;
   while (i < expr.length) {
     // Skip whitespace
-    if (/\s/.test(expr[i])) {
+    if (/\s/.test(expr.charAt(i))) {
       i++;
       continue;
     }
     // Arrow operator ->
-    if (expr[i] === '-' && expr[i + 1] === '>') {
+    if (expr.charAt(i) === '-' && expr.charAt(i + 1) === '>') {
       tokens.push('->');
       i += 2;
       continue;
     }
     // Cast operator ::
-    if (expr[i] === ':' && expr[i + 1] === ':') {
+    if (expr.charAt(i) === ':' && expr.charAt(i + 1) === ':') {
       tokens.push('::');
       i += 2;
       continue;
     }
     // Single-char tokens
-    if ('(),.'.includes(expr[i])) {
-      tokens.push(expr[i]);
+    if ('(),.'.includes(expr.charAt(i))) {
+      tokens.push(expr.charAt(i));
       i++;
       continue;
     }
     // Quoted string (single or double)
-    if (expr[i] === "'" || expr[i] === '"') {
-      const quote = expr[i];
+    if (expr.charAt(i) === "'" || expr.charAt(i) === '"') {
+      const quote = expr.charAt(i);
       let str = '';
       i++; // skip opening quote
-      while (i < expr.length && expr[i] !== quote) {
-        if (expr[i] === '\\') {
-          str += expr[i + 1] ?? '';
+      while (i < expr.length && expr.charAt(i) !== quote) {
+        if (expr.charAt(i) === '\\') {
+          str += expr.charAt(i + 1) ?? '';
           i += 2;
         } else {
-          str += expr[i];
+          str += expr.charAt(i);
           i++;
         }
       }
@@ -1098,10 +1098,10 @@ function tokenizeExpression(expr: string): string[] | null {
       continue;
     }
     // Identifier or keyword (word chars)
-    if (/\w/.test(expr[i])) {
+    if (/\w/.test(expr.charAt(i))) {
       let ident = '';
-      while (i < expr.length && /\w/.test(expr[i])) {
-        ident += expr[i];
+      while (i < expr.length && /\w/.test(expr.charAt(i))) {
+        ident += expr.charAt(i);
         i++;
       }
       tokens.push(ident);
@@ -1123,17 +1123,17 @@ function parseArrayMapConcatPrefix(
 ): { lambdaVar: string; separator: string; pos: number } | undefined {
   let pos = 0;
   const expect = (expected: string): boolean => {
-    if (pos >= tokens.length || tokens[pos] !== expected) return false;
+    if (pos >= tokens.length || tokens.at(pos) !== expected) return false;
     pos++;
     return true;
   };
-  const read = (): string | undefined => tokens[pos++];
+  const read = (): string | undefined => tokens.at(pos++);
 
   if (!expect('arrayMap') || !expect('(')) return undefined;
 
   // Lambda param: either (x) -> or x ->
   let lambdaVar: string | undefined;
-  if (tokens[pos] === '(') {
+  if (tokens.at(pos) === '(') {
     pos++; // skip (
     lambdaVar = read();
     if (!lambdaVar || !expect(')')) return undefined;
@@ -1183,11 +1183,11 @@ export function parseKvItemsExpression(
 
   let pos = prefix.pos;
   const expect = (expected: string): boolean => {
-    if (pos >= tokens.length || tokens[pos] !== expected) return false;
+    if (pos >= tokens.length || tokens.at(pos) !== expected) return false;
     pos++;
     return true;
   };
-  const read = (): string | undefined => tokens[pos++];
+  const read = (): string | undefined => tokens.at(pos++);
 
   // X::Array(Tuple(String, String))
   const mapColumn = read();
@@ -1229,11 +1229,11 @@ export function parseKvItemsCastExpression(
 
   let pos = prefix.pos;
   const expect = (expected: string): boolean => {
-    if (pos >= tokens.length || tokens[pos] !== expected) return false;
+    if (pos >= tokens.length || tokens.at(pos) !== expected) return false;
     pos++;
     return true;
   };
-  const read = (): string | undefined => tokens[pos++];
+  const read = (): string | undefined => tokens.at(pos++);
 
   // CAST(X, 'Array(Tuple(String, String))')
   if (!expect('CAST') || !expect('(')) return undefined;

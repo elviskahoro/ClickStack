@@ -76,11 +76,11 @@ export enum JSDataType {
 }
 
 export const getResponseHeaders = (response: Response): ResponseHeaders => {
-  const headers: ResponseHeaders = {};
+  const entries: [string, string][] = [];
   response.headers.forEach((value, key) => {
-    headers[key] = value;
+    entries.push([key, value]);
   });
-  return headers;
+  return Object.fromEntries(entries);
 };
 
 export const convertCHDataTypeToJSType = (
@@ -255,7 +255,7 @@ export const chSql = (
 ): ChSql => {
   const sql = strings
     .map((str, i) => {
-      const value = values[i];
+      const value = values.at(i);
       // if (typeof value === 'string') {
       //   console.error('Unsafe string detected', value, 'in', strings, values);
       // }
@@ -874,6 +874,7 @@ export function parameterizedQueryToSql({
   params: Record<string, any>;
 }) {
   return Object.entries(params).reduce((acc, [key, value]) => {
+    // oxlint-disable-next-line security/detect-non-literal-regexp -- param keys are internal query-param names, not user input
     return acc.replace(new RegExp(`{${key}:(\\w+)}`, 'g'), (_, type) => {
       return type === 'String' ? `'${value}'` : String(value);
     });
@@ -933,7 +934,9 @@ function selectColumnsToAliasMap(
   for (const [alias, aliasExpression] of Object.entries(aliasMap)) {
     for (const [replacement, original] of jsonReplacements) {
       if (aliasExpression.includes(replacement)) {
-        aliasMap[alias] = aliasExpression.replaceAll(replacement, original);
+        Object.assign(aliasMap, {
+          [alias]: aliasExpression.replaceAll(replacement, original),
+        });
       }
     }
   }
@@ -979,7 +982,7 @@ function extractOuterSelectProjection(sql: string): string | null {
   };
 
   for (let i = 0; i < sql.length; i++) {
-    const c = sql[i];
+    const c = sql.charAt(i);
 
     // Skip over string / quoted-identifier contents so keywords and brackets
     // inside them are ignored.

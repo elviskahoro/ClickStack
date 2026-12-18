@@ -210,9 +210,9 @@ const getBooleanOrUnquotedString = (value: string): string | boolean => {
 // quote is escaped via \'; an even number (including zero) means the
 // backslashes are themselves escaped (\\) and the quote is a real boundary.
 function isQuoteBoundary(s: string, i: number): boolean {
-  if (s[i] !== "'") return false;
+  if (s.charAt(i) !== "'") return false;
   let backslashes = 0;
-  for (let j = i - 1; j >= 0 && s[j] === '\\'; j--) {
+  for (let j = i - 1; j >= 0 && s.charAt(j) === '\\'; j--) {
     backslashes++;
   }
   return backslashes % 2 === 0;
@@ -239,7 +239,7 @@ function splitValuesOnComma(valuesStr: string): (string | boolean)[] {
   let inString = false;
 
   for (let i = 0; i < valuesStr.length; i++) {
-    const char = valuesStr[i];
+    const char = valuesStr.charAt(i);
 
     if (isQuoteBoundary(valuesStr, i)) {
       if (inString) {
@@ -291,7 +291,7 @@ function containsOutsideQuotes(
   let inString = false;
   let depth = 0;
   for (let i = 0; i < text.length; i++) {
-    const char = text[i];
+    const char = text.charAt(i);
     if (isQuoteBoundary(text, i)) {
       if (inString) {
         const esc = handleQuoteEscape(text, i);
@@ -406,7 +406,7 @@ function extractInClauses(condition: string): Array<{
   let depth = 0;
 
   for (let i = 0; i < condition.length; i++) {
-    const char = condition[i];
+    const char = condition.charAt(i);
 
     if (isQuoteBoundary(condition, i)) {
       if (inString) {
@@ -487,6 +487,7 @@ function extractInClauses(condition: string): Array<{
       // precision argument. Matches the four producers in `dateTimeValueExpr`:
       // parseDateTime64BestEffort, parseDateTimeBestEffort, toDate32, toDate.
       const unwrapped = withoutParens.replace(
+        // oxlint-disable-next-line security/detect-unsafe-regex -- quoted-literal alternation is unambiguous ([^'] vs '')
         /(?:parseDateTime64BestEffort|parseDateTimeBestEffort|toDate32|toDate)\(('(?:[^']|'')*')(?:\s*,\s*\d+)?\)/g,
         '$1',
       );

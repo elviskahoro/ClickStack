@@ -375,7 +375,7 @@ const fastifySQL = ({
           for (const key in _n) {
             // eslint-disable-next-line no-prototype-builtins
             if (_n.hasOwnProperty(key)) {
-              delete _n[key];
+              Reflect.deleteProperty(_n, key);
             }
           }
           _n.type = 'column_ref';
@@ -516,7 +516,7 @@ export const rewriteSqlFilterWithKvItems = (
       }) as SQLParser.Select;
       const newWhere = replAst.where;
       if (newWhere == null) return;
-      for (const k of Object.keys(node)) delete node[k];
+      for (const k of Object.keys(node)) Reflect.deleteProperty(node, k);
       Object.assign(node, newWhere);
     };
 

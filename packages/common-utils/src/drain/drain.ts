@@ -124,11 +124,11 @@ export class Drain {
     let paramCount = 0;
 
     for (let i = 0; i < seq1.length; i++) {
-      if (seq1[i] === this.paramStr) {
+      if (seq1.at(i) === this.paramStr) {
         paramCount++;
         continue;
       }
-      if (seq1[i] === seq2[i]) {
+      if (seq1.at(i) === seq2.at(i)) {
         simTokens++;
       }
     }
@@ -144,7 +144,9 @@ export class Drain {
     if (seq1.length !== seq2.length) {
       throw new Error('seq1 and seq2 must have equal length');
     }
-    return seq1.map((t1, i) => (t1 === seq2[i] ? seq2[i] : this.paramStr));
+    return seq1.map((t1, i) =>
+      t1 === seq2.at(i) ? seq2.at(i)! : this.paramStr,
+    );
   }
 
   private fastMatch(
@@ -304,7 +306,7 @@ export class Drain {
     const updateType =
       newTemplateTokens.length === existingCluster.logTemplateTokens.length &&
       newTemplateTokens.every(
-        (t, i) => t === existingCluster.logTemplateTokens[i],
+        (t, i) => t === existingCluster.logTemplateTokens.at(i),
       )
         ? 'none'
         : 'cluster_template_changed';

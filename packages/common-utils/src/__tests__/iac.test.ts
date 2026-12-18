@@ -420,14 +420,13 @@ describe('buildImportBlock', () => {
 
   // Every provider resource name is asserted, not just the two most-used
   // types: a typo in any of them produces an address Terraform cannot resolve.
-  it.each(Object.keys(TERRAFORM_RESOURCE_TYPES) as IacResourceType[])(
-    'maps %s to its provider resource name',
-    type => {
-      expect(buildImportBlock({ type, id: ID }, TEAM_ID)).toContain(
-        `to = ${TERRAFORM_RESOURCE_TYPES[type]}.${type}_${ID}`,
-      );
-    },
-  );
+  it.each(
+    Object.entries(TERRAFORM_RESOURCE_TYPES) as [IacResourceType, string][],
+  )('maps %s to its provider resource name', (type, resourceName) => {
+    expect(buildImportBlock({ type, id: ID }, TEAM_ID)).toContain(
+      `to = ${resourceName}.${type}_${ID}`,
+    );
+  });
 
   it('uses the documented clickhouse_clickstack_* resource names', () => {
     expect(TERRAFORM_RESOURCE_TYPES).toEqual({

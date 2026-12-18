@@ -34,7 +34,7 @@ export class LruCache<V> {
   peek(key: number): V | undefined {
     const slot = this.map.get(key);
     if (slot === undefined) return undefined;
-    return this.entries[slot]?.value;
+    return this.entries.at(slot)?.value;
   }
 
   /** Read value and mark as most recently used. */
@@ -42,14 +42,14 @@ export class LruCache<V> {
     const slot = this.map.get(key);
     if (slot === undefined) return undefined;
     this.moveToHead(slot);
-    return this.entries[slot]?.value;
+    return this.entries.at(slot)?.value;
   }
 
   /** Insert or update. Returns the evicted [key, value] if cache was at capacity. */
   put(key: number, value: V): [number, V] | undefined {
     const existingSlot = this.map.get(key);
     if (existingSlot !== undefined) {
-      const entry = this.entries[existingSlot]!;
+      const entry = this.entryAt(existingSlot);
       entry.value = value;
       this.moveToHead(existingSlot);
       return undefined;
@@ -68,7 +68,7 @@ export class LruCache<V> {
     });
 
     if (this.head !== null) {
-      this.entries[this.head]!.prev = slot;
+      this.entryAt(this.head).prev = slot;
     }
     this.head = slot;
     if (this.tail === null) {
@@ -84,8 +84,8 @@ export class LruCache<V> {
     if (slot === undefined) return undefined;
     this.map.delete(key);
     this.unlink(slot);
-    const entry = this.entries[slot]!;
-    this.entries[slot] = null;
+    const entry = this.entryAt(slot);
+    this.entries.splice(slot, 1, null);
     this.freeSlots.push(slot);
     return entry.value;
   }
@@ -100,10 +100,14 @@ export class LruCache<V> {
     return result;
   }
 
+  private entryAt(slot: number): LruEntry<V> {
+    return this.entries.at(slot)!;
+  }
+
   private allocSlot(entry: LruEntry<V>): number {
     if (this.freeSlots.length > 0) {
       const slot = this.freeSlots.pop()!;
-      this.entries[slot] = entry;
+      this.entries.splice(slot, 1, entry);
       return slot;
     }
     this.entries.push(entry);
@@ -111,14 +115,14 @@ export class LruCache<V> {
   }
 
   private unlink(slot: number): void {
-    const entry = this.entries[slot]!;
+    const entry = this.entryAt(slot);
     if (entry.prev !== null) {
-      this.entries[entry.prev]!.next = entry.next;
+      this.entryAt(entry.prev).next = entry.next;
     } else {
       this.head = entry.next;
     }
     if (entry.next !== null) {
-      this.entries[entry.next]!.prev = entry.prev;
+      this.entryAt(entry.next).prev = entry.prev;
     } else {
       this.tail = entry.prev;
     }
@@ -127,11 +131,11 @@ export class LruCache<V> {
   private moveToHead(slot: number): void {
     if (this.head === slot) return;
     this.unlink(slot);
-    const entry = this.entries[slot]!;
+    const entry = this.entryAt(slot);
     entry.prev = null;
     entry.next = this.head;
     if (this.head !== null) {
-      this.entries[this.head]!.prev = slot;
+      this.entryAt(this.head).prev = slot;
     }
     this.head = slot;
     if (this.tail === null) {
@@ -142,12 +146,12 @@ export class LruCache<V> {
   private evictTail(): [number, V] | undefined {
     if (this.tail === null) return undefined;
     const tailSlot = this.tail;
-    const entry = this.entries[tailSlot]!;
+    const entry = this.entryAt(tailSlot);
     const key = entry.key;
     const value = entry.value;
     this.map.delete(key);
     this.unlink(tailSlot);
-    this.entries[tailSlot] = null;
+    this.entries.splice(tailSlot, 1, null);
     this.freeSlots.push(tailSlot);
     return [key, value];
   }

@@ -40,7 +40,7 @@ describe('materializedViews', () => {
           type: 'LowCardinality(String)',
         } as unknown as ColumnMeta,
       };
-      return columns[column];
+      return new Map(Object.entries(columns)).get(column);
     }),
     // These fixtures use plain identifiers, which render to themselves.
     renderKeyExpressions: jest

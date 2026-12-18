@@ -8,6 +8,7 @@ export class MaskingInstruction {
 
   constructor(pattern: string, maskWith: string, perWord = false) {
     this._pattern = pattern;
+    // oxlint-disable-next-line security/detect-non-literal-regexp -- masking patterns are operator-configured regexes
     this.regex = new RegExp(pattern, 'g');
     this.maskWith = maskWith;
     this.perWord = perWord;

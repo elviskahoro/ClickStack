@@ -170,7 +170,7 @@ export function isQuoteEscapedByBackslash(
   index: number,
 ): boolean {
   let backslashes = 0;
-  for (let i = index - 1; i >= 0 && input[i] === '\\'; i--) {
+  for (let i = index - 1; i >= 0 && input.charAt(i) === '\\'; i--) {
     backslashes++;
   }
   return backslashes % 2 === 1;
@@ -187,7 +187,7 @@ export function splitAndTrimWithBracket(input: string): string[] {
   const res: string[] = [];
   let cur: string = '';
   for (let i = 0; i <= input.length; i++) {
-    const c = i === input.length ? ',' : input[i];
+    const c = i === input.length ? ',' : input.charAt(i);
 
     if (
       c === '`' &&
@@ -285,6 +285,7 @@ export function classifyTimestampType(type: string | undefined): {
     return { kind: 'datetime', precision: 0 };
   }
   // DateTime64(<precision>[, '<timezone>'])
+  // oxlint-disable-next-line security/detect-unsafe-regex -- anchored, short type-string input
   const dt64 = inner.match(/^DateTime64\(\s*(\d+)\s*(?:,[^)]*)?\)$/i);
   if (dt64) {
     return { kind: 'datetime64', precision: parseInt(dt64[1], 10) };
@@ -866,7 +867,8 @@ export const formatDate = (
     clock?: '12h' | '24h';
   },
 ) => {
-  const formatStr = TIME_TOKENS[format][clock];
+  const tokens = new Map(Object.entries(TIME_TOKENS)).get(format)!;
+  const formatStr = clock === '24h' ? tokens['24h'] : tokens['12h'];
 
   return timeZone
     ? formatInTimeZone(date, timeZone, formatStr)
@@ -1638,13 +1640,16 @@ export function parseTokenizerFromTextIndex({
       let quoteChar = '';
 
       for (let i = 0; i < arrayContent.length; i++) {
-        const char = arrayContent[i];
+        const char = arrayContent.charAt(i);
 
         if ((char === "'" || char === '"') && !inQuote) {
           inQuote = true;
           quoteChar = char;
         } else if (char === quoteChar && inQuote) {
-          if (arrayContent[i - 1] !== '\\' || arrayContent[i - 2] === '\\') {
+          if (
+            arrayContent.charAt(i - 1) !== '\\' ||
+            arrayContent.charAt(i - 2) === '\\'
+          ) {
             inQuote = false;
             quoteChar = '';
           }

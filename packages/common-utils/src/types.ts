@@ -432,6 +432,7 @@ const regexColorCondition = z.object({
     .refine(
       v => {
         try {
+          // oxlint-disable-next-line security/detect-non-literal-regexp -- the point is to validate a user-supplied pattern
           new RegExp(v);
           return true;
         } catch {
@@ -1644,7 +1645,7 @@ export function resolveChartPaletteToken(
 ): ChartPaletteToken | undefined {
   if (typeof value !== 'string') return undefined;
   if (isLegacyChartPaletteToken(value)) {
-    return LEGACY_CHART_PALETTE_TOKEN_MAP[value];
+    return new Map(Object.entries(LEGACY_CHART_PALETTE_TOKEN_MAP)).get(value);
   }
   return isChartPaletteToken(value) ? value : undefined;
 }
@@ -2596,7 +2597,7 @@ export function addDuplicateTileIdIssues(
   const suffix = options?.messageSuffix ?? '';
   const seen = new Set<string>();
   for (let i = 0; i < tiles.length; i++) {
-    const id = tiles[i].id;
+    const id = tiles.at(i)?.id;
     if (!id) continue;
     if (seen.has(id)) {
       ctx.addIssue({

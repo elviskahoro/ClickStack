@@ -79,14 +79,17 @@ export class TemplateMiner {
     const { regex: templateRegex, paramMap } =
       this.getTemplateParameterExtractionRegex(logTemplate, exactMatching);
 
-    const parameterMatch = message.match(new RegExp(templateRegex));
+    const parameterMatch = message.match(
+      // oxlint-disable-next-line security/detect-non-literal-regexp -- built from an escaped template by getTemplateParameterExtractionRegex
+      new RegExp(templateRegex),
+    );
     if (!parameterMatch || !parameterMatch.groups) {
       return null;
     }
 
     const extracted: ExtractedParameter[] = [];
     for (const [groupName, maskName] of paramMap) {
-      const value = parameterMatch.groups[groupName];
+      const value = Reflect.get(parameterMatch.groups, groupName);
       if (value !== undefined) {
         extracted.push({ value, maskName });
       }

@@ -80,9 +80,9 @@ describe('minePatterns', () => {
 
       // Verify descending sort order
       for (let i = 1; i < result.patterns.length; i++) {
-        expect(result.patterns[i - 1].estimatedCount).toBeGreaterThanOrEqual(
-          result.patterns[i].estimatedCount,
-        );
+        expect(
+          result.patterns.at(i - 1)!.estimatedCount,
+        ).toBeGreaterThanOrEqual(result.patterns.at(i)!.estimatedCount);
       }
 
       // Total sampleCount across all patterns should equal total rows

@@ -66,9 +66,8 @@ export function renderUrlTemplate(
   template: string,
   ctx: Record<string, unknown>,
 ): string {
-  const encoded: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(ctx)) {
-    encoded[key] = stringifyAndEncode(value);
-  }
+  const encoded: Record<string, unknown> = Object.fromEntries(
+    Object.entries(ctx).map(([key, value]) => [key, stringifyAndEncode(value)]),
+  );
   return renderLinkTemplate(template, encoded);
 }

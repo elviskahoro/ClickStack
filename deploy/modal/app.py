@@ -178,6 +178,7 @@ def _run_task(name: str) -> None:
     import time
 
     attempts, backoff_s = 4, 15
+    transient = ("MongooseServerSelectionError", "MongoNetworkError", "ECONNRESET")
     for attempt in range(1, attempts + 1):
         # Re-resolve each attempt: a DumboDB restart publishes a new tunnel address.
         # Capture output so the failure email carries Node's error, not just an exit code.
@@ -187,8 +188,8 @@ def _run_task(name: str) -> None:
         if proc.returncode == 0:
             return
         print(proc.stderr, end="")
-        # DumboDB's tunnel is briefly refused while it restarts (deploys); retry only that.
-        if "MongooseServerSelectionError" in proc.stderr and attempt < attempts:
+        # DumboDB's tunnel is refused or reset while it restarts (deploys); retry only that.
+        if attempt < attempts and any(t in proc.stderr for t in transient):
             time.sleep(backoff_s)
             continue
         tail = proc.stderr.strip()[-2000:]

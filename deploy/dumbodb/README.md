@@ -1,8 +1,8 @@
 # Hosted DumboDB (metadata store)
 
-ClickStack has no always-on app process, so its MongoDB-compatible
-metadata store runs here: [DumboDB](https://github.com/dolthub/dumbodb) 0.9.2 in
-a container with a volume, TLS required and auth on. DumboDB cannot run inside a
+ClickStack has no always-on app process, so its MongoDB-compatible metadata
+store runs here: [DumboDB](https://github.com/dolthub/dumbodb) 0.9.2 in a
+container with a volume, TLS required and auth on. DumboDB cannot run inside a
 Vercel function (its release binary needs glibc 2.38 and ICU 74), and DoltHub is
 only a clone/push/pull remote for it, not a server.
 
@@ -45,9 +45,11 @@ NODE_OPTIONS=--experimental-require-module   # the ESM-only AI SDK is require()d
 
 ## Backup and versioning
 
-Railway's volume is the only copy of the data. DumboDB can push it to the
+The Modal Volume `clickstack-dumbodb-data` (or the Railway volume, for the
+Railway deployment) is the only copy of the data. DumboDB can push it to the
 DoltHub remote `elviskahoro/clickstack` with the `dumboPush` command (and
 restore with `dumboPull`/`dumboClone`), but DoltHub remotes need Dolt
 credentials (`dolt login`) in the server environment. That is not set up, so
 there is no automated backup yet: until it is, take a manual `dumboPush` from a
-session with credentials before risky changes. The app does not embed DumboDB; it only sets `MONGO_URI`.
+session with credentials before risky changes. The app does not embed DumboDB;
+it only sets `MONGO_URI`.

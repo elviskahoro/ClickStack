@@ -1,7 +1,12 @@
 # Explores the deployed ClickStack web app with Bombadil (bombadil/README.md).
-# Dispatch-only (the github push trigger has no `github` token context here):
+# Runs on every push to main and on demand:
 #   rwx run .rwx/bombadil.yml --wait     # from main; the vault is main-only
 on:
+  github:
+    push:
+      init:
+        commit-sha: ${{ event.git.sha }}
+      if: ${{ event.git.branch == 'main' }}
   cli:
     init:
       commit-sha: ${{ event.git.sha }}

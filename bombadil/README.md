@@ -13,7 +13,7 @@ ClickStack web app, signed in as the admin, and checks `specification.ts`.
   `CLICKSTACK_ADMIN_EMAIL=… CLICKSTACK_ADMIN_PASSWORD=… bombadil/run.sh` (needs
   `bombadil`, Chrome, `jq`, `npm`; `ORIGIN` overrides the target, `TIME_LIMIT`
   defaults to 2m). The session cookie is redacted from output.
-- **In CI:** `.rwx/bombadil.yml` runs via `rwx run .rwx/bombadil.yml --wait` from `main`. The
+- **In CI:** `.rwx/bombadil.yml` runs on every push to `main` and via `rwx run .rwx/bombadil.yml --wait` from `main`. The
   credentials live in the RWX vault `clickstack-bombadil`, readable from `main`
   only. `rwx sandbox exec -- bombadil/run.sh` works for ad-hoc runs once the
   vault secrets are exported.

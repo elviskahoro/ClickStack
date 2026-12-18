@@ -491,7 +491,7 @@ const PROBE_TIMEOUT_MS = 5_000;
 
 /** PromQL runs through ClickHouse-only functions (prometheusQuery and the
  *  Prometheus HTTP handler), which Hotdata does not have. */
-export const PROMQL_HOTDATA_UNSUPPORTED =
+const PROMQL_HOTDATA_UNSUPPORTED =
   'PromQL is not supported on Hotdata connections';
 
 // How long a probe answer is kept. A server's version and handler config

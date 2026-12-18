@@ -15,7 +15,7 @@ import MongoRetentionTask from './tasks/mongoRetention';
 import { asTaskArgs, HdxTask, TaskName } from './tasks/types';
 import logger from './utils/logger';
 
-export const SERVERLESS_TASKS = [
+const SERVERLESS_TASKS = [
   TaskName.CHECK_ALERTS,
   TaskName.MONGO_RETENTION,
 ] as const;
@@ -56,4 +56,5 @@ export async function runServerlessTask(
   return { task: task.name(), durationMs };
 }
 
+/** @public Loaded dynamically by the app's cron route (CJS interop fallback). */
 export default runServerlessTask;

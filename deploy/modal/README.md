@@ -45,16 +45,18 @@ Run everything from the repo root.
   `X-Forwarded-Proto: http`, so the API treats the request as https itself
   (`api-app.ts`); without that the secure session cookie is dropped and login
   yields no session.
-- Deploys: `.rwx/modal-deploy.yml` runs `modal deploy deploy/modal/app.py` on
-  every push to `main` and on demand (`rwx run .rwx/modal-deploy.yml --wait`;
-  a build takes 5-7 minutes). Deploys queue and never cancel. It then GETs
-  `<web>/api/health` and the ingest URL for ~2 minutes (retrying, since the
-  first request can 500 while the old `web` container exits). Credentials live
-  in the RWX vault `clickstack-modal` (`MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET`,
-  readable from `main` only). The `*.modal.run` URLs are hardcoded in the
-  workflow `env`. `.github/workflows/modal-deploy.yml` is a manual fallback
-  (`workflow_dispatch`, repo secrets of the same names). Manual deploy:
-  `pip install -U modal`, set the same two variables,
+- Deploys: `.github/workflows/modal-deploy.yml` runs
+  `modal deploy deploy/modal/app.py` on pushes to `main` that touch
+  `deploy/modal/**`, `packages/{api,app,common-utils,hotdata-ingest}/**` or the
+  workflow, and on manual dispatch (a build takes 5-7 minutes). Runs queue and
+  never cancel. It then GETs `<web>/api/health` and the ingest URL for ~2
+  minutes (retrying, since the first request can 500 while the old `web`
+  container exits). Required repo secrets: `MODAL_TOKEN_ID`,
+  `MODAL_TOKEN_SECRET`. The `*.modal.run` URLs are hardcoded in the workflow
+  `env`. `.rwx/modal-deploy.yml` does the same on demand
+  (`rwx run .rwx/modal-deploy.yml --wait`, vault `clickstack-modal`); its push
+  trigger is off because RWX push runs on this repo are denied vault access.
+  Manual deploy: `pip install -U modal`, set the same two variables,
   `modal deploy deploy/modal/app.py`.
 - The post-deploy 500 is not fixed in code: the watchdog's `os._exit(0)` is what
   ends the stale container, and draining it gracefully would need Modal-side

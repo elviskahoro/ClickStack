@@ -1,8 +1,18 @@
 name: Modal Deploy
 # Deploys deploy/modal/app.py to Modal. Needs repo secrets MODAL_TOKEN_ID and
 # MODAL_TOKEN_SECRET (see deploy/modal/README.md).
-# Manual fallback only: pushes to main deploy through RWX (.rwx/modal-deploy.yml).
+# Auto-deploys on push to main. RWX push runs are denied vault access, so
+# .rwx/modal-deploy.yml stays dispatch-only (rwx run .rwx/modal-deploy.yml --wait).
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'deploy/modal/**'
+      - 'packages/api/**'
+      - 'packages/app/**'
+      - 'packages/common-utils/**'
+      - 'packages/hotdata-ingest/**'
+      - '.github/workflows/modal-deploy.yml'
   workflow_dispatch:
 concurrency:
   # Never cancel a running deploy: a half-finished one leaves Modal with a

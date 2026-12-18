@@ -24,6 +24,15 @@ export type DragData = {
   containerTitle: string;
 };
 
+function isDragData(value: unknown): value is DragData {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'type' in value &&
+    value.type === 'container'
+  );
+}
+
 type Props = {
   children: React.ReactNode;
   containers: DashboardContainer[];
@@ -51,8 +60,8 @@ export function DashboardDndProvider({
   );
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- dnd-kit data is untyped; only our draggables set it
-    setActiveDrag((event.active.data.current as DragData) ?? null);
+    const data = event.active.data.current;
+    setActiveDrag(isDragData(data) ? data : null);
   }, []);
 
   const handleDragEnd = useCallback(
@@ -61,14 +70,12 @@ export function DashboardDndProvider({
       setActiveDrag(null);
       if (!over) return;
 
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- dnd-kit data is untyped; only our draggables set it
-      const activeData = active.data.current as DragData | undefined;
-      if (!activeData) return;
+      const activeData = active.data.current;
+      if (!isDragData(activeData)) return;
 
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- dnd-kit data is untyped; only our draggables set it
-      const overData = over.data.current as DragData | undefined;
+      const overData = over.data.current;
       if (
-        overData?.type === 'container' &&
+        isDragData(overData) &&
         activeData.containerId !== overData.containerId
       ) {
         const from = containers.findIndex(c => c.id === activeData.containerId);

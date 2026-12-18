@@ -9,15 +9,15 @@ const splitQuoted = (sql: string): { text: string; quoted: boolean }[] => {
   let i = 0;
   let buf = '';
   while (i < sql.length) {
-    const c = sql[i];
+    const c = sql.charAt(i);
     if (c === "'") {
       if (buf) out.push({ text: buf, quoted: false });
       buf = '';
       let j = i + 1;
       while (j < sql.length) {
-        if (sql[j] === '\\') j += 2;
-        else if (sql[j] === "'" && sql[j + 1] === "'") j += 2;
-        else if (sql[j] === "'") break;
+        if (sql.charAt(j) === '\\') j += 2;
+        else if (sql.charAt(j) === "'" && sql.charAt(j + 1) === "'") j += 2;
+        else if (sql.charAt(j) === "'") break;
         else j++;
       }
       out.push({ text: sql.slice(i, j + 1), quoted: true });
@@ -40,7 +40,7 @@ const parseArgs = (
   let depth = 0;
   let cur = '';
   for (let i = start; i < s.length; i++) {
-    const c = s[i];
+    const c = s.charAt(i);
     if (c === '(' || c === '[') depth++;
     if (c === ')' || c === ']') {
       if (depth === 0) {
@@ -144,15 +144,21 @@ export function selectListItems(
       return `\u0000${lits.length - 1}\u0000`;
     })
     .join('');
-  const head = /^\s*SELECT\s+(?:DISTINCT\s+)?/i.exec(t);
-  if (!head) return undefined;
+  const select = /^\s*SELECT\b/i.exec(t);
+  if (!select) return undefined;
+  let start = select[0].length;
+  while (/\s/.test(t.charAt(start))) start++;
+  if (/^DISTINCT\s/i.test(t.slice(start, start + 9))) {
+    start += 8;
+    while (/\s/.test(t.charAt(start))) start++;
+  }
   const items: string[] = [];
   let depth = 0;
   let cur = '';
-  let i = head[0].length;
+  let i = start;
   let closed = false;
   for (; i < t.length; i++) {
-    const c = t[i];
+    const c = t.charAt(i);
     if (c === '(' || c === '[') depth++;
     else if (c === ')' || c === ']') depth--;
     if (depth === 0) {
@@ -205,7 +211,7 @@ const AGGREGATE_CALL =
 export function emptyColumnTypeHints(
   items: { name: string; expr: string }[],
 ): (string | undefined)[] {
-  const hints = items.map(({ name, expr }): string | undefined => {
+  const base = items.map(({ name, expr }): string | undefined => {
     if (name === '__hdx_time_bucket' || TIMESTAMP_COLUMN.test(expr)) {
       return 'DateTime64(9)';
     }
@@ -214,21 +220,21 @@ export function emptyColumnTypeHints(
   });
   // Arithmetic over other numeric columns of the same SELECT (an error rate
   // computed as `error_spans / total_spans`) is numeric too.
-  const numeric = (i: number) =>
-    hints[i] === 'Float64' ||
-    items.some(
-      (other, j) =>
-        j !== i &&
-        hints[j] === 'Float64' &&
-        !/['"`]/.test(items[i].expr) &&
-        new RegExp(
-          `(?<![\\w.])${other.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w(])`,
-        ).test(items[i].expr),
-    );
-  for (let pass = 0; pass < items.length; pass++) {
-    items.forEach((_, i) => {
-      if (hints[i] === undefined && numeric(i)) hints[i] = 'Float64';
-    });
+  const numeric = new Set(
+    items.filter((_, i) => base.at(i) === 'Float64').map(i => i.name),
+  );
+  for (let changed = true; changed;) {
+    changed = false;
+    for (const { name, expr } of items) {
+      if (numeric.has(name) || /['"`]/.test(expr)) continue;
+      const identifiers = expr.replace(/\w+\s*\(/g, '(').match(/[A-Za-z_]\w*/g);
+      if (identifiers?.some(id => numeric.has(id))) {
+        numeric.add(name);
+        changed = true;
+      }
+    }
   }
-  return hints;
+  return items.map(
+    ({ name }, i) => base.at(i) ?? (numeric.has(name) ? 'Float64' : undefined),
+  );
 }

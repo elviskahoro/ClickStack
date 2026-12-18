@@ -65,17 +65,16 @@ export function inlineIdentifierParams(
   sql: string,
   params: Record<string, any>,
 ): { sql: string; params: Record<string, any> } {
-  const rest = { ...params };
-  const out = sql.replace(/\{(\w+):Identifier\}/g, (_m, k) => {
-    const v = rest[k];
-    delete rest[k];
+  const rest = new Map(Object.entries(params));
+  const out = sql.replace(/\{(\w+):Identifier\}/g, (_m, k: string) => {
+    const v = rest.get(k);
+    rest.delete(k);
     return quoteIdent(v);
   });
-  return { sql: out, params: rest };
+  return { sql: out, params: Object.fromEntries(rest) };
 }
 
-const ISO_TIMESTAMP =
-  /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/;
+const ISO_TIMESTAMP = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}[\d.:+Z-]*$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
@@ -159,7 +158,7 @@ export class HotdataResultSet {
   private objects(): Record<string, unknown>[] {
     const { columns, rows } = this.res;
     return rows.map(r =>
-      Object.fromEntries(columns.map((c, i) => [c, r[i]] as const)),
+      Object.fromEntries(columns.map((c, i) => [c, r.at(i)] as const)),
     );
   }
 
@@ -168,13 +167,15 @@ export class HotdataResultSet {
     const hints = this.res.column_type_hints;
     return columns.map((name, i) => {
       const inferred = inferClickHouseType(
-        rows.map(r => r[i]),
+        rows.map(r => r.at(i)),
         name,
       );
       return {
         name,
         type:
-          inferred === 'Nullable(String)' ? (hints?.[i] ?? inferred) : inferred,
+          inferred === 'Nullable(String)'
+            ? (hints?.at(i) ?? inferred)
+            : inferred,
       };
     });
   }
@@ -244,7 +245,7 @@ export class HotdataResultSet {
 
   private objectsRow(r: unknown[]) {
     return JSON.stringify(
-      Object.fromEntries(this.res.columns.map((c, i) => [c, r[i]] as const)),
+      Object.fromEntries(this.res.columns.map((c, i) => [c, r.at(i)] as const)),
     );
   }
 

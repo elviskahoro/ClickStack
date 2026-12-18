@@ -21,7 +21,7 @@ export function parseClickHouseVersion(
 
   const nums: number[] = [];
   for (let i = 0; i < 4; i++) {
-    const raw = parts[i] ?? '0';
+    const raw = parts.at(i) ?? '0';
     const match = raw.match(/^\d+/);
     if (!match) {
       if (i < 2) return undefined;
@@ -44,10 +44,10 @@ export function compareClickHouseVersion(
   a: ClickHouseVersion,
   b: ClickHouseVersion,
 ): number {
-  for (let i = 0; i < 4; i++) {
-    if (a[i] !== b[i]) return a[i] - b[i];
-  }
-  return 0;
+  const diff = a
+    .map((part, i) => part - (b.at(i) ?? 0))
+    .find(delta => delta !== 0);
+  return diff ?? 0;
 }
 
 export function isClickHouseVersionAtLeast(

@@ -692,6 +692,7 @@ function setLineColors(
       lineColorByCurrentPeriodKey.set(currentPeriodKey, line.color);
     }
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
     return line as LineData;
   });
 }
@@ -1133,6 +1134,7 @@ const mapV1AggFnToV2 = (aggFn?: AggFn): AggFnV2 | undefined => {
   }
   // Map rate-based aggregations to their base aggregation
   if (aggFn.endsWith('_rate')) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
     return mapV1AggFnToV2(aggFn.replace(/_rate$/, '') as AggFn);
   }
 
@@ -1162,6 +1164,7 @@ const mapV1AggFnToV2 = (aggFn?: AggFn): AggFnV2 | undefined => {
       'sum',
     ].includes(aggFn)
   ) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
     return aggFn as AggFnV2;
   }
 

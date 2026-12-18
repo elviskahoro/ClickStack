@@ -255,6 +255,7 @@ export default function SessionSubpanel({
 
   useEffect(() => {
     if (prevTsQuery == null && tsQuery != null) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
       setFocus({ ts: tsQuery, setBy: 'url' });
     }
   }, [prevTsQuery, tsQuery]);
@@ -295,6 +296,7 @@ export default function SessionSubpanel({
   // Hacky way to set the input query when we search
   useEffect(() => {
     if (_searchedQuery != null && _inputQuery == null) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
       setInputQuery(_searchedQuery);
     }
   }, [_searchedQuery, _inputQuery]);

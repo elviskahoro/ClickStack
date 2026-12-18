@@ -125,6 +125,7 @@ function SessionCardList({
   const parentRef = useRef<HTMLDivElement>(null);
 
   // The virtualizer
+  // oxlint-disable-next-line react-hooks-js/incompatible-library -- library hook is not memoizable by React Compiler; known and harmless
   const rowVirtualizer = useVirtualizer({
     count: sessions.length,
     getScrollElement: () => parentRef.current,
@@ -388,6 +389,7 @@ function SessionsPage() {
     traceSource: traceTrace,
     // TODO: if selectedSession is not null, we should filter by that session id
     where: appliedConfig.where as SearchCondition,
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
     whereLanguage: appliedConfig.whereLanguage as SearchConditionLanguage,
   });
 

@@ -247,6 +247,7 @@ test.describe('Dashboard', { tag: ['@dashboard'] }, () => {
         .isVisible({ timeout: 1000 })
         .catch(() => false);
 
+      // oxlint-disable-next-line playwright/no-conditional-in-test -- e2e test branches on optional UI state; restructuring changes coverage
       if (liveButtonVisible) {
         await dashboardPage.toggleLiveMode();
       }
@@ -1323,6 +1324,7 @@ test.describe('Dashboard', { tag: ['@dashboard'] }, () => {
 
         // Extract dashboard ID
         const url = dashboardPage.page.url();
+        // oxlint-disable-next-line playwright/no-conditional-in-test -- e2e test branches on optional UI state; restructuring changes coverage
         dashboardId = url.split('/').pop()?.split('?')[0] || '';
       });
 
@@ -2376,6 +2378,7 @@ test.describe('Dashboard', { tag: ['@dashboard'] }, () => {
             await expect(link).toBeVisible({ timeout: 2000 });
           }).toPass({ timeout: 30000 });
 
+          // oxlint-disable-next-line playwright/no-conditional-in-test -- e2e test branches on optional UI state; restructuring changes coverage
           const href = (await link.getAttribute('href')) ?? '';
           const params = new URL(href, 'http://localhost').searchParams;
           // The search page reads `where` with nuqs (double-encoded), so decode

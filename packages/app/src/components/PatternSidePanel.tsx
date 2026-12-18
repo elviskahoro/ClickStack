@@ -97,6 +97,7 @@ export default function PatternSidePanel({
   const [showAll, setShowAll] = React.useState(false);
 
   React.useEffect(() => {
+    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
     setShowAll(false);
   }, [pattern]);
 

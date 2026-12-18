@@ -196,6 +196,7 @@ const StacktraceRow = ({
   row: Row<TStacktraceFrame>;
   table: TanstackTable<TStacktraceFrame>;
 }) => {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
   const tableMeta = table.options.meta as {
     firstFrameIndex?: number;
   };
@@ -260,6 +261,7 @@ const StacktraceRow = ({
       {lineContextOpen && hasContext && (
         <pre className={styles.lineContext}>
           {augmentedFrame.pre_context?.map((line, i) => (
+            // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
             <div key={line + i}>
               <span className={styles.lineContextLineNo}>
                 {(augmentedFrame.lineno ?? 0) -
@@ -278,6 +280,7 @@ const StacktraceRow = ({
             </div>
           )}
           {augmentedFrame.post_context?.map((line, i) => (
+            // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
             <div key={line + i}>
               <span className={styles.lineContextLineNo}>
                 {(augmentedFrame.lineno ?? 0) + i + 1}
@@ -716,6 +719,7 @@ export const ExceptionSubpanel = ({
   return (
     <div>
       {exceptionValues.map((exception, i) => (
+        // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
         <ExceptionValueSection key={i} exception={exception} isCause={i > 0} />
       ))}
       {/* {shouldShowSourceMapFtux && <SourceMapsFtux />} */}

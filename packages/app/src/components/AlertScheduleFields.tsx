@@ -66,12 +66,14 @@ export function AlertScheduleFields<T extends FieldValues>({
   useEffect(() => {
     const normalizedOffset = scheduleOffsetMinutes ?? 0;
     if (!showScheduleOffsetInput && normalizedOffset !== 0) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
       setValue(scheduleOffsetName, 0 as PathValue<T, FieldPath<T>>, {
         shouldValidate: true,
       });
       return;
     }
     if (hasScheduleStartAtAnchor && normalizedOffset > 0) {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
       setValue(scheduleOffsetName, 0 as PathValue<T, FieldPath<T>>, {
         shouldValidate: true,
       });

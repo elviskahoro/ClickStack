@@ -598,6 +598,7 @@ const Tile = ({
     useTimeRangeInputText(fullscreenDateRange);
   const [fullscreenGranularity, setFullscreenGranularity] = useState<
     Granularity | 'auto' | undefined
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
   >(() => (granularity as Granularity | undefined) ?? 'auto');
 
   const openFullscreen = useCallback(() => {
@@ -606,6 +607,7 @@ const Tile = ({
     setFullscreenDateRange(dateRange);
     setFullscreenInputValue(dateRangeToString(dateRange, timeZone));
     setFullscreenGranularity(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
       (granularity as Granularity | undefined) ?? 'auto',
     );
     setIsFullscreen(true);
@@ -772,6 +774,7 @@ const Tile = ({
   useEffect(() => {
     if (isPromqlSavedChartConfig(chart.config)) {
       if (source != null) {
+        // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
         setQueriedConfig({
           ...chart.config,
           from: source.from,
@@ -1722,6 +1725,7 @@ const EditTileModal = ({
   const chartId = chart?.id;
   useEffect(() => {
     if (chartId != null) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
       setHasUnsavedChanges(false);
     }
   }, [chartId]);
@@ -1966,6 +1970,7 @@ function DBDashboardPage({
   const timeZone = useDisplayTimeZone();
 
   const router = useRouter();
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
   const dashboardId = router.query.dashboardId as string | undefined;
   const { enterKioskMode, exitKioskMode, isKioskMode } =
     useDashboardKioskMode();
@@ -1976,6 +1981,7 @@ function DBDashboardPage({
 
   const [highlightedTileId] = useQueryState('highlightedTileId');
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
   const [granularity, setGranularity] = useQueryState(
     'granularity',
     parseAsString,
@@ -2141,6 +2147,7 @@ function DBDashboardPage({
       granularity: granularity ?? 'auto',
       where: where ?? '',
       whereLanguage:
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
         (whereLanguage as SearchConditionLanguage) ??
         getStoredLanguage() ??
         'lucene',
@@ -3687,6 +3694,7 @@ function DBDashboardPageGuarded({
   presetConfig?: Dashboard;
 }) {
   const router = useRouter();
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
   const dashboardId = router.query.dashboardId as string | undefined;
   const dashboardProps = useDashboard({
     dashboardId: dashboardId as string | undefined,

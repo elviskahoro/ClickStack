@@ -88,6 +88,7 @@ function HistogramChart({
   // (e.g. a background refetch) — otherwise the pin would silently repoint to
   // whatever bucket now occupies that index and show the wrong time range.
   useEffect(() => {
+    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
     setPinnedIndex(undefined);
   }, [data]);
 

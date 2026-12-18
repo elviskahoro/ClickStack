@@ -362,6 +362,7 @@ export async function inferTableSourceConfig({
   };
 
   if (kind === SourceKind.Promql) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
     return baseConfig as TStrippedSource<TPromqlSource>;
   }
 

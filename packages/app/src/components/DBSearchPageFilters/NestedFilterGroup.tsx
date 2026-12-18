@@ -137,6 +137,7 @@ export const NestedFilterGroup = ({
     });
   }
 
+  // oxlint-disable-next-line react-hooks-js/incompatible-library -- library hook is not memoizable by React Compiler; known and harmless
   const rowVirtualizer = useVirtualizer({
     count: isExpanded ? matchingChildFilters.length : 0,
     getScrollElement: () => scrollContainerRef.current,

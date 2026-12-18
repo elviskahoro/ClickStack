@@ -87,6 +87,7 @@ function SidePanelBreadcrumbs({
       if (isLast || !item.onClick) {
         return (
           <Text
+            // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
             key={i}
             data-testid={`side-panel-breadcrumb-${i}`}
             size="xs"
@@ -100,6 +101,7 @@ function SidePanelBreadcrumbs({
 
       return (
         <UnstyledButton
+          // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
           key={i}
           data-testid={`side-panel-breadcrumb-${i}`}
           onClick={item.onClick}

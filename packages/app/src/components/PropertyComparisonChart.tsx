@@ -228,6 +228,7 @@ export function PropertyComparisonChart({
               >
                 {chartData.map((entry, index) => (
                   <Cell
+                    // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
                     key={`out-${index}`}
                     fill={
                       entry.isOther
@@ -248,6 +249,7 @@ export function PropertyComparisonChart({
                 >
                   {chartData.map((entry, index) => (
                     <Cell
+                      // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
                       key={`in-${index}`}
                       fill={
                         entry.isOther

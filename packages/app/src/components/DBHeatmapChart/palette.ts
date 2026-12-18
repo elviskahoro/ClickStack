@@ -78,6 +78,7 @@ export function makeCellsToFills(colors: string[], cellKind: HeatmapCellKind) {
   return (u: uPlot, seriesIdx: number) =>
     // mode 2 data format is not supported in types properly
     cellsToPaletteIndexes(
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
       u.data[seriesIdx][2] as unknown as number[],
       colors.length,
       cellKind,

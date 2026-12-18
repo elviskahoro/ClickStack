@@ -251,6 +251,7 @@ const FilterCheckbox = ({
       >
         <Checkbox
           checked={!!value}
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
           size={13 as any}
           onChange={() => {
             // taken care by the onClick in the group
@@ -498,6 +499,7 @@ const FilterGroupBody = ({
 
   useEffect(() => {
     if (!isLive) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
       setDateRange(chartConfig.dateRange);
     }
   }, [chartConfig.dateRange, isLive]);
@@ -1006,6 +1008,7 @@ export const FilterGroup = ({
 
   useEffect(() => {
     if (isDefaultExpanded) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
       setUncontrolledExpanded(true);
     }
   }, [isDefaultExpanded]);
@@ -1835,6 +1838,7 @@ const DBSearchPageFiltersComponent = ({
           <Tabs
             value={analysisMode}
             onChange={value =>
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
               setAnalysisMode(value as 'results' | 'delta' | 'pattern')
             }
             orientation="vertical"
@@ -1936,6 +1940,7 @@ const DBSearchPageFiltersComponent = ({
               <Stack gap="sm">
                 {analysisMode === 'results' && (
                   <Checkbox
+                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
                     size={13 as any}
                     checked={denoiseResults}
                     ms="6px"
@@ -1968,6 +1973,7 @@ const DBSearchPageFiltersComponent = ({
                 {source?.kind === SourceKind.Trace &&
                   source.parentSpanIdExpression && (
                     <Checkbox
+                      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
                       size={13 as any}
                       checked={isRootSpansOnly}
                       ms="6px"

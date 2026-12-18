@@ -282,6 +282,7 @@ export default function DBNumberChart({
   const value = valueColumn
     ? data?.data?.[0]?.[valueColumn.name]
     : (Object.values(data?.data?.[0] ?? {})?.[0] ?? Number.NaN);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
   const formattedValue = formatNumber(value as number, resolvedNumberFormat);
 
   // Resolve the display color in three layers:
@@ -307,7 +308,8 @@ export default function DBNumberChart({
   const rawValueRaw =
     typeof value === 'number' && Number.isNaN(value)
       ? undefined
-      : (value as number | string | undefined);
+      : // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+        (value as number | string | undefined);
 
   const rawValue: number | string | null | undefined = (() => {
     if (rawValueRaw == null) return rawValueRaw;

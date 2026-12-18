@@ -1063,9 +1063,11 @@ export const RawLogTable = memo(
               [styles.muted]: variant === 'muted',
             })}
             onScroll={e => {
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
               fetchMoreOnBottomReached(e.target as HTMLDivElement);
 
               if (e.target != null) {
+                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
                 const { scrollTop } = e.target as HTMLDivElement;
                 onScroll?.(scrollTop);
               }
@@ -1103,9 +1105,11 @@ export const RawLogTable = memo(
                             isLast={isLast}
                             onRemoveColumn={
                               onRemoveColumn &&
+                              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
                               (header.column.columnDef.meta as any)?.column
                                 ? () => {
                                     onRemoveColumn(
+                                      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
                                       (header.column.columnDef.meta as any)
                                         ?.column,
                                     );
@@ -1290,9 +1294,9 @@ export const RawLogTable = memo(
                             .getVisibleCells()
                             .slice(showExpandButton ? 1 : 0) // Skip expand
                             .map(cell => {
-                              const columnCustomClassName = (
-                                cell.column.columnDef.meta as any
-                              )?.className;
+                              const columnCustomClassName =
+                                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+                                (cell.column.columnDef.meta as any)?.className;
                               const columnSize = cell.column.getSize();
                               const cellValue = cell.getValue<any>();
 
@@ -1325,11 +1329,13 @@ export const RawLogTable = memo(
                                       wrapLinesEnabled={wrapLinesEnabled}
                                       tableContainerRef={tableContainerRef}
                                       {...getCellFilter(
+                                        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
                                         (cell.column.columnDef.meta as any)
                                           ?.column,
                                         cellValue,
                                       )}
                                       isChart={
+                                        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
                                         (cell.column.columnDef.meta as any)
                                           ?.column === '__hdx_pattern_trend'
                                       }

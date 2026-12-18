@@ -168,6 +168,7 @@ export const createExpandButtonColumn = (
   accessorKey: INTERNAL_ROW_FIELDS.ID,
   header: () => '',
   cell: (info: any) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
     const rowId = info.getValue() as string;
     const isExpanded = expandedRows[rowId] ?? false;
 

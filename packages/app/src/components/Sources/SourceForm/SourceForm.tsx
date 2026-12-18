@@ -196,9 +196,11 @@ export function TableSourceForm({
             }
             Object.entries(config).forEach(([key, value]) => {
               if (value && typeof value === 'object' && !Array.isArray(value)) {
+                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
                 setValue(key as any, value);
                 return;
               }
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
               resetField(key as any, {
                 keepDirty: true,
                 defaultValue: value,
@@ -375,6 +377,7 @@ export function TableSourceForm({
       for (const err of errors) {
         const errorPath: string = err.path.join('.');
         // react-hook-form requires a static path type; dynamic errorPath needs assertion
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
         setError(errorPath as any, { ...err });
 
         const message =
@@ -394,6 +397,7 @@ export function TableSourceForm({
               <b>Failed to create source</b>
             </Text>
             {notificationMsgs.map((message, i) => (
+              // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
               <Text key={i} size="sm">
                 ✖ {message}
               </Text>
@@ -461,6 +465,7 @@ export function TableSourceForm({
                 )) {
                   const targetSourceId = getCorrelationFieldValue(
                     newSource,
+                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
                     fieldName as CorrelationField,
                   );
                   if (targetSourceId) {

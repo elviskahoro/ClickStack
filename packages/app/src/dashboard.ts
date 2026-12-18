@@ -109,6 +109,7 @@ function normalizeDashboardTileColors<T extends { tiles?: Tile[] }>(
   dashboard: T,
 ): T {
   if (!dashboard.tiles || dashboard.tiles.length === 0) return dashboard;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
   return walkRawDashboardTileColors(dashboard, migrateOrPreserveColor) as T;
 }
 

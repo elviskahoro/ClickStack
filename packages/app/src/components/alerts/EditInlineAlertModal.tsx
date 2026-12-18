@@ -101,6 +101,7 @@ export function EditInlineAlertModal({
 
   React.useEffect(() => {
     if (!opened) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
       setIsDirty(false);
     }
   }, [opened]);

@@ -62,6 +62,7 @@ export default function AISummarizePatternButton({
 
   // Reset when pattern changes.
   useEffect(() => {
+    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
     setResult(null);
     setIsOpen(false);
     setIsGenerating(false);

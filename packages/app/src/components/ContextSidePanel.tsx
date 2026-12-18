@@ -105,6 +105,7 @@ export default function ContextSubpanel({
   const showCustomSearch = activePreset === 'custom';
 
   useEffect(() => {
+    // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
     setSelectedFilterIds([]);
     setActivePreset('all');
     reset({

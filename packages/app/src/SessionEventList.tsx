@@ -228,6 +228,7 @@ export const SessionEventList = ({
   const parentRef = React.useRef<HTMLDivElement>(null);
 
   // The virtualizer
+  // oxlint-disable-next-line react-hooks-js/incompatible-library -- library hook is not memoizable by React Compiler; known and harmless
   const rowVirtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parentRef.current,

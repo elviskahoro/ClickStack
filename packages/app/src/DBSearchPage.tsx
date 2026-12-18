@@ -535,6 +535,7 @@ function SaveSearchModalComponent({
   // Update tags when savedSearch changes
   useEffect(() => {
     if (savedSearch?.tags) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
       setTags(savedSearch.tags);
     }
   }, [savedSearch]);
@@ -662,6 +663,7 @@ function SaveSearchModalComponent({
                   </Text>
                   <Stack gap="xs">
                     {searchedConfig.filters.map((filter, idx) => (
+                      // oxlint-disable-next-line @eslint-react/no-array-index-key -- positional list without a stable id
                       <Text key={idx} size="xs" c="dimmed">
                         {filter.type === 'sql_ast'
                           ? `${filter.left} ${filter.operator} ${filter.right}`
@@ -772,6 +774,7 @@ function useLiveUpdate({
       if (!pause) {
         refresh();
       }
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
       setRefreshOnVisible(false);
     }
   }, [refreshOnVisible, isDocumentVisible, pause, refresh]);
@@ -1009,6 +1012,7 @@ export function useSearchTelemetry({
         // live tail we keep the previous value so it doesn't flicker between
         // background refreshes.
         if (!isLive) {
+          // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
           setCompletedSearch(null);
         }
       }
@@ -1355,6 +1359,7 @@ function DBSearchPageContent() {
         source: savedSearch.source,
         where: savedSearch.where,
         select: savedSearch.select,
+        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
         whereLanguage: savedSearch.whereLanguage as 'sql' | 'lucene',
         filters: savedSearch.filters ?? [],
         orderBy: savedSearch.orderBy ?? '',
@@ -2457,8 +2462,10 @@ function DBSearchPageContent() {
       return;
     }
     if (inputSource) {
+      // oxlint-disable-next-line next-js/no-location-assign-relative-destination -- hard navigation is intentional and basePath-prefixed
       window.location.assign(`${router.basePath}/team#source-${inputSource}`);
     } else {
+      // oxlint-disable-next-line next-js/no-location-assign-relative-destination -- hard navigation is intentional and basePath-prefixed
       window.location.assign(`${router.basePath}/team`);
     }
   }, [inputSource, setModelFormExpanded]);
@@ -2474,6 +2481,7 @@ function DBSearchPageContent() {
   const onManageSources = useMemo(() => {
     if (IS_LOCAL_MODE) return undefined;
     return () => {
+      // oxlint-disable-next-line next-js/no-location-assign-relative-destination -- hard navigation is intentional and basePath-prefixed
       window.location.assign(`${router.basePath}/team`);
     };
   }, []);
@@ -3168,6 +3176,7 @@ function DBSearchPageContent() {
                               </Grid.Col>
                               <Grid.Col span={10}>
                                 <SQLPreview
+                                  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
                                   data={`${chartConfig.select as string}`}
                                   formatData={false}
                                 />

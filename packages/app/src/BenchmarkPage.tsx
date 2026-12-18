@@ -43,6 +43,7 @@ function useBenchmarkQueryIds({
             .query({
               query: shuffledQueries[j],
               connectionId: connections[j],
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
               format: 'NULL' as DataFormat, // clickhouse doesn't have this under the client-js lib for some reason
               clickhouse_settings: {
                 min_bytes_to_use_direct_io: '1',
@@ -198,12 +199,14 @@ function BenchmarkPage() {
   // Hack to get time range
   useEffect(() => {
     if (_queries.length > 0 && _connections.length > 0) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
       setStartTime(new Date(Date.now() - 1000));
     }
   }, [_queries, _connections]);
 
   useEffect(() => {
     if (queryIds != null && queryIds[0] != null) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
       setEndTime(
         new Date(
           Date.now() - 1000 * 9, // minus hard-coded flush interval

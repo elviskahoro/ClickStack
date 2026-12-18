@@ -232,6 +232,7 @@ export function MetricNameSelect({
         const [_metricName, _metricType] = value?.split(SEPARATOR) ?? [];
         setMetricName(_metricName ?? '');
         if (_metricType) {
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
           setMetricType(_metricType.toLowerCase() as MetricsDataType);
         }
       }}

@@ -36,6 +36,7 @@ const useAlertWebhooks = () =>
 function makeWebhookChannel<T extends FieldValues>(
   webhookId: string,
 ): FieldArray<T, ArrayPath<T>> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
   return { type: 'webhook', webhookId } as FieldArray<T, ArrayPath<T>>;
 }
 

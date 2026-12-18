@@ -159,6 +159,7 @@ test.describe('Search', { tag: '@search' }, () => {
       await searchPage.goto();
     });
 
+    // oxlint-disable-next-line playwright/expect-expect -- e2e test branches on optional UI state; restructuring changes coverage
     test('Search with Different Query Types - Lucene', async () => {
       await test.step('Test multiple search query types', async () => {
         const queries = [

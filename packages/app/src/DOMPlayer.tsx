@@ -460,6 +460,7 @@ export default function DOMPlayer({
         // https://github.com/rrweb-io/rrweb/blob/07aa1b2807da5a9a1db678ebc3ff59320a300d06/packages/rrweb/src/record/index.ts#L447
         // https://github.com/rrweb-io/rrweb/blob/2a809499480ae4f7118432f09871c5f75fda06d7/packages/types/src/index.ts#L74
         if ((e?.type === 3 && e?.data?.source === 4) || e.type === 4) {
+          // oxlint-disable-next-line @eslint-react/web-api/no-leaked-timeout -- zero-delay resize nudge; safe if it fires after unmount
           setTimeout(() => {
             handleResize();
           }, 0);
@@ -486,6 +487,7 @@ export default function DOMPlayer({
     }
 
     // XXX: Yes this is a hugeee antipattern
+    // oxlint-disable-next-line @eslint-react/web-api/no-leaked-timeout -- zero-delay resize nudge; safe if it fires after unmount
     setTimeout(() => {
       handleResize();
     }, 0);

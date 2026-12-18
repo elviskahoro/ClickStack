@@ -160,6 +160,7 @@ export function toFormAlertChannels(alert: {
   channel?: { type?: string | null; webhookId?: string } | null;
   channels?: { type?: string | null; webhookId?: string }[] | null;
 }): NonNullable<Alert['channels']> {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
   return toAlertChannels(alert).map(c => ({
     ...c,
     webhookId: c.webhookId ?? '',

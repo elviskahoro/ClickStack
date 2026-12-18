@@ -188,14 +188,17 @@ test.describe('Relative Time Picker', { tag: '@relative-time' }, () => {
           .first();
         const isVisible = await resumeButton.isVisible().catch(() => false);
 
+        // oxlint-disable-next-line playwright/no-conditional-in-test -- e2e test branches on optional UI state; restructuring changes coverage
         if (isVisible) {
           await resumeButton.click();
           await searchPage.page.waitForURL('**/search**isLive=true**');
 
           // Verify back in live mode
           const url = searchPage.page.url();
+          // oxlint-disable-next-line playwright/no-conditional-expect -- e2e test branches on optional UI state; restructuring changes coverage
           expect(url).toContain('isLive=true');
           // Should retain the previously selected interval (5 minutes = 300000ms)
+          // oxlint-disable-next-line playwright/no-conditional-expect -- e2e test branches on optional UI state; restructuring changes coverage
           expect(url).toContain('liveInterval=300000');
         }
       });

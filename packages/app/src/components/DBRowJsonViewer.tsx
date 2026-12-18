@@ -250,6 +250,7 @@ export function migrateViewerOptions(
       return migrated;
     }
 
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
     return parsed as ViewerOptions;
   } catch {
     return null;
@@ -624,6 +625,7 @@ export function DBRowJsonViewer({
 
             onPropertyAddClick(
               filterFieldPath,
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
               (filterFieldPath.startsWith('toString(') ||
               typeof value !== 'boolean'
                 ? String(value)

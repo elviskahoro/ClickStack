@@ -523,6 +523,7 @@ export function RowOverviewPanel({
                     }
                     displayedKey={key}
                     name={`${'resourceAttributesExpression' in source ? source.resourceAttributesExpression : ''}.${key}`}
+                    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
                     value={value as string}
                   />
                 ))}

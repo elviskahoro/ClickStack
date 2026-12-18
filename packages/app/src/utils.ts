@@ -105,6 +105,7 @@ export const useDebounce = <T>(
   useEffect(
     () => {
       if (shouldBeImmediate) {
+        // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
         setDebouncedValue(value);
         return () => {};
       }
@@ -204,6 +205,7 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
       const item = window.localStorage.getItem(key);
       // Parse stored json or if none return initialValue
       if (item != null) {
+        // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
         setStoredValue(JSON.parse(item));
       }
     } catch (error) {
@@ -571,6 +573,7 @@ function semanticTokenFallback(
     case 'chart-success':
     case 'chart-warning':
     case 'chart-error': {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
       const key = token.slice('chart-'.length) as
         | 'success'
         | 'warning'
@@ -1379,6 +1382,7 @@ export function getMetricTableName(
   }
   if (source.kind === SourceKind.Metric) {
     return source.metricTables?.[
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
       metricType.toLowerCase() as keyof typeof source.metricTables
     ];
   }
@@ -1392,6 +1396,7 @@ export function getAllMetricTables(source: TSource): TableConnection[] {
     .filter(
       metricType =>
         !!source.metricTables[
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
           metricType as unknown as keyof TMetricSource['metricTables']
         ],
     )
@@ -1400,6 +1405,7 @@ export function getAllMetricTables(source: TSource): TableConnection[] {
         ({
           tableName:
             source.metricTables[
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
               metricType as unknown as keyof TMetricSource['metricTables']
             ],
           databaseName: source.from.databaseName,

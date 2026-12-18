@@ -45,7 +45,8 @@ export function FilterLinkToggle({
         // plain subtle icon. Overrides Mantine's ActionIcon CSS vars inline.
         style={
           linked
-            ? ({
+            ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
+              ({
                 '--ai-bg': 'var(--color-bg-inverted)',
                 '--ai-hover': 'var(--color-bg-inverted)',
                 '--ai-color': 'var(--color-text-inverted)',

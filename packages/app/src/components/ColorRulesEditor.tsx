@@ -98,6 +98,7 @@ function SortableRuleRow({
   const handleOperatorChange = useCallback(
     (op: string | null) => {
       if (!op) return;
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
       const operator = op as NumericTileOperator;
       // When switching to/from 'between', reset the value to a valid shape.
       if (operator === 'between') {
@@ -213,6 +214,7 @@ function SortableRuleRow({
         size="xs"
         value={typeof rule.value === 'number' ? rule.value : 0}
         onChange={v =>
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
           onUpdate(index, {
             ...rule,
             value: typeof v === 'number' ? v : 0,

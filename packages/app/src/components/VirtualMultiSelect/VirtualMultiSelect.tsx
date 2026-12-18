@@ -59,6 +59,7 @@ export function VirtualMultiSelect({
     );
   }, [sorted, search]);
 
+  // oxlint-disable-next-line react-hooks-js/incompatible-library -- library hook is not memoizable by React Compiler; known and harmless
   const virtualizer = useVirtualizer({
     count: options.length,
     getScrollElement: () => viewportRef.current,

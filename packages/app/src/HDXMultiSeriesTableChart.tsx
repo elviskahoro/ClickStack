@@ -395,6 +395,7 @@ export const Table = ({
         };
   }, [enableClientSideSorting, onSortingChange, sorting]);
 
+  // oxlint-disable-next-line react-hooks-js/incompatible-library -- library hook is not memoizable by React Compiler; known and harmless
   const table = useReactTable({
     data: truncatedData,
     columns: reactTableColumns,

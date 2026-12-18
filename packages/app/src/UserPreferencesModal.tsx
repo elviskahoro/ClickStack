@@ -87,6 +87,7 @@ export const UserPreferencesModal = ({
   const [crtVisible, setCrtVisible] = React.useState(false);
   React.useEffect(() => {
     if (!opened) {
+      // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
       setCrtUnlocked(false);
       setCrtVisible(false);
     } else if (userPreferences.crtMode) {
@@ -196,6 +197,7 @@ export const UserPreferencesModal = ({
             onChange={value =>
               value &&
               setUserPreference({
+                // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
                 colorMode: value as UserPreferences['colorMode'],
               })
             }

@@ -77,6 +77,7 @@ function isUserPreferences(obj: unknown): obj is UserPreferences {
     return false;
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
   const mode = (obj as { colorMode: unknown }).colorMode;
   return (
     'colorMode' in obj &&
@@ -317,6 +318,7 @@ export function SystemColorSchemeScript() {
   const scriptContent = `(function(){var k='${STORAGE_KEY}';try{var r=localStorage.getItem(k);var p=r?JSON.parse(r):null;var m=p&&p.colorMode;var s='dark';if(m==='light'||m==='dark')s=m;else if(typeof window.matchMedia!=='undefined'&&window.matchMedia('(prefers-color-scheme: dark)').matches)s='dark';else s='light';document.documentElement.setAttribute('data-mantine-color-scheme',s);}catch(e){}})();`;
   return (
     <script
+      // oxlint-disable-next-line @eslint-react/dom/no-dangerously-set-innerhtml -- static inline script that prevents color-scheme flash
       dangerouslySetInnerHTML={{ __html: scriptContent }}
       suppressHydrationWarning
     />

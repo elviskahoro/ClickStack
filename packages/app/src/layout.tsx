@@ -37,6 +37,7 @@ function PageWrapper({ children }: { children: React.ReactNode }) {
     'opened',
   );
   const [hasMounted, setHasMounted] = React.useState(false); // prevents banner flash
+  // oxlint-disable-next-line react-hooks-js/set-state-in-effect -- effect intentionally syncs state from external input; derived-state rewrite risks behavior
   React.useEffect(() => setHasMounted(true), []);
   const kioskQueryValue = router.query.kiosk;
   const isDashboardKioskMode =

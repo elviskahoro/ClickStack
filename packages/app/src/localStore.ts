@@ -37,6 +37,7 @@ export function createEntityStore<T extends EntityWithId>(
     getAll,
 
     create(item: Omit<T, 'id'>): T {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- narrowing cast; shape guaranteed by upstream types/data
       const newItem = {
         ...item,
         id: generateObjectId(item),

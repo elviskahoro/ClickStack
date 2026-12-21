@@ -2,7 +2,8 @@
 # is not a PR check and posts no comment or status. Run it before pushing:
 #   rwx run .rwx/roborev.yml --wait
 # It reviews local work (committed or not) against origin/main with the model in
-# .roborev.toml and fails when roborev reports findings.
+# .roborev.toml (pi + Vercel AI Gateway, model waterfall from the code-review
+# vault GATEWAY_MODELS, Nvidia first) and fails when roborev reports findings.
 # The logic lives in the elviskahoro/roborev package (source: elviskahoro/oss-hq rwx-packages/roborev).
 on:
   cli:
@@ -31,13 +32,13 @@ tasks:
       submodules: false
       preserve-git-dir: true
       fetch-full-depth: true
-      github-token: ${{ github['elviskahoro'].token }}
+      github-token: ${{ vaults['code-review'].github-apps.rwx-automation-elviskahoro.token }}
 
   - key: roborev
     use: code
-    call: elviskahoro/roborev 2.0.2
+    call: elviskahoro/roborev 2.0.4
     with:
       gateway-models: ${{ vaults['code-review'].vars.GATEWAY_MODELS }}
       gateway-api-key: ${{ vaults['code-review'].secrets.AI_GATEWAY_API_KEY }}
       repository: elviskahoro/ClickStack
-      github-token: ${{ github['elviskahoro'].token }}
+      github-token: ${{ vaults['code-review'].github-apps.rwx-automation-elviskahoro.token }}

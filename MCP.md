@@ -14,7 +14,9 @@ data sources directly.
 
 > **Note:** The hosted HyperDX v1 service ([hyperdx.io](https://hyperdx.io))
 > has no MCP endpoint. `/api/mcp` and `/mcp` on `hyperdx.io` and
-> `api.hyperdx.io` return 404. The documentation below applies to self-hosted
+> `api.hyperdx.io` return 404, as does the external API v2
+> (`/api/v2/dashboards`) — re-verified 2026-12-21. There is no hosted MCP URL
+> to point a client at yet. The documentation below applies to self-hosted
 > HyperDX v2 (Free and Enterprise). See [Troubleshooting](#troubleshooting).
 
 ## Endpoint
@@ -32,6 +34,19 @@ the defaults.
 > **Note:** The examples below use `localhost:8080` (the frontend app). You can
 > also reach the MCP server directly at `<backend_url>/mcp`, but not all
 > deployments expose the backend, so these docs use frontend paths.
+
+How it is mounted: the frontend's `/api/*` catch-all proxies requests to the
+API service with the `/api` prefix stripped
+([`packages/app/pages/api/[...all].ts`](/packages/app/pages/api/%5B...all%5D.ts)),
+where the Express app mounts the MCP router at `/mcp`
+([`packages/api/src/api-app.ts`](/packages/api/src/api-app.ts),
+[`packages/api/src/mcp/app.ts`](/packages/api/src/mcp/app.ts)). The transport
+is stateless and POST-only — `GET`/`DELETE` return `405` — and there is no
+separate MCP container or port to expose.
+
+The team is taken from the user the Personal API access key belongs to. The
+`hdx mcp install` command may also send an `x-hdx-team` header naming the
+picked team; the MCP server does not use that header to switch teams.
 
 ## Connecting an MCP Client
 
@@ -147,10 +162,14 @@ curl -s -X POST "<your-hyperdx-url>/api/mcp" \
 
 Repeat with `"method":"tools/list"` (and no `params`) to list the tools.
 
-- **404 on `hyperdx.io`:** the hosted service doesn't run the MCP server. Self-host
-  HyperDX (see [DEPLOY.md](/DEPLOY.md)). The frontend's `/api/*` catch-all
-  forwards `/api/mcp` to the backend's `/mcp`, so a public frontend URL with TLS
-  is enough. On serverless deployments set `FRONTEND_URL`.
+- **404 on `hyperdx.io`:** the hosted service doesn't run the MCP server (and
+  doesn't expose the external API v2 at `/api/v2` either, as of 2026-12-21).
+  Self-host HyperDX instead (see [DEPLOY.md](/DEPLOY.md)): run the compose
+  stack, put the frontend port (8080) behind a TLS-terminating reverse proxy,
+  set `FRONTEND_URL` to the public URL, and point the MCP client at
+  `https://<your-host>/api/mcp`. No extra MCP port or service is needed — the
+  frontend's `/api/*` catch-all forwards `/api/mcp` to the backend's `/mcp`.
+  On serverless deployments set `FRONTEND_URL` the same way.
 - **401:** use a Personal API access key. The Ingestion API key only sends
   telemetry and is rejected.
 - **429:** requests are limited to 600 per minute per user.

@@ -1,0 +1,26 @@
+.rwx/bombadil.yml
+  h_2de9cc37cded86 16,20
+.rwx/clickstack-hotdata-fix-watch.yml
+  h_2de9cc37cded86 24,28
+.rwx/modal-deploy.yml
+  h_2de9cc37cded86 17,28
+.rwx/notification-log.yml
+  h_2de9cc37cded86 24,28
+.rwx/pullfrog.yml
+  h_2de9cc37cded86 31,35,45
+.rwx/roborev.yml
+  h_2de9cc37cded86 23,27
+.rwx/sandbox.yml
+  h_2de9cc37cded86 22,26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b5fd6e6c6d9c1ced6aa47081ecbff1e36ad9c7dc",
+  "prompts": {},
+  "humans": {
+    "h_2de9cc37cded86": {
+      "author": "elvis kahoro <github@elvis.ai>"
+    }
+  }
+}

@@ -134,10 +134,15 @@ includes the API build.
 
 ## RWX, CI and process
 
-- RWX org `elviskahoro` (token env `RWX_ACCESS_TOKEN_ELVISKAHORO`). Roborev is
-  the pre-push gate for this repo (`rwx run .rwx/roborev.yml --wait`); pullfrog
-  is the PR gate (status `RWX: pullfrog-approval`). Both read the `code-review`
-  vault, which allows this repo. Pullfrog findings are sometimes wrong (it once
+- RWX org `elviskahoro` (token env `RWX_ACCESS_TOKEN_ELVISKAHORO`). Roborev
+  runs only as a dispatch-only RWX pipeline
+  (`rwx run .rwx/roborev.yml --wait`) and is the pre-push gate for this repo:
+  pi agent through the Vercel AI Gateway, model waterfall from the
+  `code-review` vault var `GATEWAY_MODELS` with
+  `nvidia/nemotron-3.5-lightning-free` first. No Codex, Kilo, local roborev
+  daemon, or post-commit hook. Pullfrog is the PR gate (status
+  `RWX: pullfrog-approval`). Both read the `code-review` vault, which allows
+  this repo. Pullfrog findings are sometimes wrong (it once
   misread a minutes value as ms); verify against the source, then clarify the
   code or reply on the PR. Roborev can fail on transient npm errors (`ETARGET`);
   retry.

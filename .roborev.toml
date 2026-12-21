@@ -3,7 +3,7 @@
 # default; the roborev package overrides it per attempt from the code-review
 # vault var GATEWAY_MODELS.
 agent = "pi"
-model = "vercel/deepseek/deepseek-v4.1-flash-1017"
+model = "vercel/nvidia/nemotron-3.5-lightning-free"
 
 review_guidelines = """
 - This fork runs ClickStack on Hotdata instead of ClickHouse. The interim SQL

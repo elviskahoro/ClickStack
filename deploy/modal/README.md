@@ -9,7 +9,7 @@ Run everything from the repo root.
 | OTLP ingest | `ingest`          | `POST <ingest-url>/v1/{logs,traces,metrics}`, `Authorization: Bearer $INGEST_TOKEN`; separate URL from `web` |
 | Alerts      | `check_alerts`    | `modal.Cron` every minute; no Vercel/RWX cron needed                                                         |
 | Retention   | `mongo_retention` | daily 03:00 UTC                                                                                              |
-| Metadata DB | `dumbodb`         | one always-on container, data on Volume `clickstack-dumbodb-data`                                            |
+| Metadata DB | `DumboDB`         | scales to zero; wake via `address_()` on web/cron start, data on Volume `clickstack-dumbodb-data`          |
 
 ## Deploy
 

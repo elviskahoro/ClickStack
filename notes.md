@@ -1,8 +1,8 @@
 # Notes for future agents: ClickStack on Hotdata, serverless
 
 Findings from porting this fork of ClickStack to run on Hotdata (data), a hosted
-DumboDB (metadata) and Modal (app + API), all without an always-on process
-except the DumboDB container. Read `HOTDATA.md` for setup; this file is what we
+DumboDB (metadata) and Modal (app + API), all scaling to zero when idle
+(DumboDB wakes on `address_()` before Mongo connects). Read `HOTDATA.md` for setup; this file is what we
 learned the hard way. Verify anything time-sensitive before relying on it.
 
 ## Architecture

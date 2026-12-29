@@ -23,13 +23,32 @@ dumbodb_data = modal.Volume.from_name("clickstack-dumbodb-data", create_if_missi
 address_dict = modal.Dict.from_name("clickstack-dumbodb-address", create_if_missing=True)
 
 
+def _dumbodb_address() -> str | None:
+    """Wake the deployed DumboDB class and return its tunnel host:port.
+
+    A scaled-to-zero container leaves a stale address in the Dict; calling
+    address_() cold-starts enter() and re-publishes a live tunnel.
+    """
+    try:
+        return modal.Cls.from_name("clickstack", "DumboDB")().address_.remote()
+    except Exception as e:  # noqa: BLE001 - wake is best-effort before Dict fallback
+        print(f"DumboDB wake failed ({e}); falling back to Dict address", flush=True)
+    try:
+        return address_dict.get("address")
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def resolve_env() -> dict:
     import os
 
     env = dict(os.environ)
     uri = env.get("MONGO_URI", "")
     if "{ADDR}" in uri:
-        env["MONGO_URI"] = uri.replace("{ADDR}", address_dict["address"])
+        addr = _dumbodb_address()
+        if not addr:
+            raise RuntimeError("DumboDB address unavailable")
+        env["MONGO_URI"] = uri.replace("{ADDR}", addr)
     return env
 
 def _exit_when_dumbodb_moves(env: dict, interval_s: float = 10.0) -> None:
@@ -209,16 +228,20 @@ def mongo_retention():
 
 
 @app.cls(image=dumbodb_image, secrets=[dumbodb_secret], volumes={"/var/lib/dumbodb": dumbodb_data},
-         min_containers=1, max_containers=1, startup_timeout=300)
+         min_containers=0, max_containers=1, scaledown_window=3600, startup_timeout=300)
 class DumboDB:
-    """Metadata store. Stateful and always on: exactly one container, data on a Volume.
+    """Metadata store. One container max, data on a Volume; scales to zero when idle.
 
-    `modal run deploy/modal/app.py::dumbodb_address` prints the TCP tunnel address
-    of the deployed container, for MONGO_URI.
+    Wake via address_() before connecting (resolve_env does this for web/crons).
+    Modal's inactive-warm alert counts method invocations only, not Mongo TCP
+    traffic, so we avoid min_containers=1 and pay cold start on wake instead.
+
+    `modal run deploy/modal/app.py::dumbodb_address` prints the tunnel address.
     """
 
     @modal.enter()
     def start(self):
+        import socket
         import time
 
         self.tunnel_cm = modal.forward(27017, unencrypted=True)
@@ -226,12 +249,19 @@ class DumboDB:
         self.address = "%s:%s" % tunnel.tcp_socket
         address_dict["address"] = self.address
         self.proc = subprocess.Popen(["/usr/local/bin/clickstack-dumbodb-entrypoint.sh"])
-        time.sleep(3)
-        if self.proc.poll() is not None:
-            raise RuntimeError(f"dumbodb exited with {self.proc.returncode}")
+        for _ in range(60):
+            if self.proc.poll() is not None:
+                raise RuntimeError(f"dumbodb exited with {self.proc.returncode}")
+            try:
+                with socket.create_connection(("127.0.0.1", 27017), timeout=1):
+                    return
+            except OSError:
+                time.sleep(1)
+        raise RuntimeError("dumbodb did not accept TCP connections within 60s")
 
     @modal.method()
     def address_(self) -> str:
+        """Return the live tunnel address (also satisfies Modal activity metrics)."""
         return self.address
 
     @modal.exit()
@@ -243,4 +273,10 @@ class DumboDB:
 
 @app.local_entrypoint()
 def dumbodb_address():
+    print("DUMBODB_ADDRESS=" + modal.Cls.from_name("clickstack", "DumboDB")().address_.remote())
+
+
+@app.local_entrypoint()
+def wake():
+    """Cold-start the deployed DumboDB (same as dumbodb_address)."""
     print("DUMBODB_ADDRESS=" + modal.Cls.from_name("clickstack", "DumboDB")().address_.remote())

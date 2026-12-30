@@ -267,6 +267,28 @@ Notes:
   comment holds the mail body, and the issue itself may only say the sender
   and subject — always fetch the comments too.
 
+## Reading Modal logs (tokens live in Infisical's `/elviskahoro` folder)
+
+There is no `modal` CLI on PATH; use `uvx modal`. `MODAL_TOKEN_ID` /
+`MODAL_TOKEN_SECRET` live in the `/elviskahoro` folder of the Infisical AI
+project (dev env). Export that folder to a temp dotenv file and source it —
+do **not** use `secrets get … --plain | head -1` with `--recursive`: it can
+return a duplicate/personal-override line first, and Modal then fails with
+`Token validation failed`:
+
+```bash
+infisical export --env dev \
+  --projectId "$INFISICAL_PROJECT_ID_AI" --token "$INFISICAL_TOKEN_AI" \
+  --path /elviskahoro --format dotenv-export -o .context/tmp/elvis.env
+set -a; source .context/tmp/elvis.env; set +a
+uvx modal app logs warp-server --tail 200 --since 6h
+rm -f .context/tmp/elvis.env
+```
+
+Never print the token values. `modal app logs <app> --tail N --since <dur>`
+fetches without streaming; a healthy `web_server` app shows `tasks: 1` in
+`modal app list --json` and its servers' `listening` lines in the logs.
+
 ## PR Hygiene for Agent-Generated Code
 
 When using agentic tools to generate PRs, follow these practices to keep reviews

@@ -35,12 +35,12 @@ quoted).
 - **Works:** `count`, `countIf`, `toStartOfInterval`, `hasToken`, `quantile*`
   (to `reservoir_quantile` / `approx_percentile_cont`), `JSONExtract*`,
   `PREWHERE`, `SETTINGS`/`FORMAT` (ignored), `arrayJoin`,
+  `LIMIT n BY` with mixed-case columns (hotdata-cli#386, fixed upstream),
   `toUnixTimestamp64Milli`, `fromUnixTimestamp64Milli`, Map subscripts `m['k']`
   and `mapKeys` on real Map columns, lambdas in
   `arrayMap`/`arrayFilter`/`arrayExists`.
 - **Rewritten client-side** (`hotdataRewrites.ts`, delete when upstream closes):
-  `bitAnd/Or/Xor` (hotdata-cli#388), `mapContains` (#387), `LIMIT n BY`
-  identifier quoting (#386), `hasAny/hasAll`,
+  `bitAnd/Or/Xor` (hotdata-cli#388), `mapContains` (#387), `hasAny/hasAll`,
   `divide/plus/minus/multiply/negate` (#391), `indexHint` (#394).
 - **Unsupported, no workaround:** tuple positional access `x.1/x.2` and the
   `arraySplit` lambda (#389), parametric `*Merge` (`quantileMerge(p)(x)`,

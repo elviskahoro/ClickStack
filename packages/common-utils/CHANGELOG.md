@@ -1,5 +1,43 @@
 # @hyperdx/common-utils
 
+## 0.36.2
+
+### Patch Changes
+
+- b362d339: fix: show the date on every x-axis tick of time charts at daily granularity or
+  coarser, instead of repeating the time (e.g. `00:00:00`) after the first tick.
+  When a daily bucket doesn't start at midnight in the display time zone, the tick
+  shows the date and time.
+- 61a81daa: fix: name unaliased Hotdata result columns the way ClickHouse does (the SELECT
+  expression text) so the results table can match columns to rows, and answer
+  `EXPLAIN ESTIMATE` locally instead of failing with a 500.
+- dfefb6bc: fix: type empty Hotdata aggregate columns (including aliased ones) from the
+  SELECT expression so RED charts over an empty window render instead of failing
+  with "No value columns found".
+- c95f0dcf: fix: type an empty Hotdata `__hdx_time_bucket` column as DateTime so charts
+  over a window with no rows render instead of throwing "No timestamp column
+  found".
+- ae3949f8: fix: type an empty Hotdata `Timestamp` column as DateTime so the results table
+  formats dates when the newest page has no rows.
+- 2d09f076: chore: clear the lint errors in the Hotdata client files (control-character
+  regex markers, default-generic assertion, import order).
+- 304a8690: fix: stream Hotdata results for `JSONCompactEachRowWithNamesAndTypes` as a
+  names row, a types row, then one array per row, which the search results table
+  requires (it rendered blank cells), and type arithmetic over aggregate aliases
+  as numeric so the Errors chart renders on an empty window.
+- 41441ada: fix: emulate `system.tables` queries whose identifiers arrive quoted, and
+  answer the onboarding checklist's `sum(total_rows)` by counting the source
+  tables on Hotdata. It previously returned a 500 on every search and chart page.
+- 6b1f54be: fix: queries issued before connections load wait for them, so Hotdata
+  connections are not sent to the ClickHouse proxy (404) during page load.
+- b45ed58d: chore: remove 26 oxlint warnings (dynamic indexing, an unsafe regex) from the
+  Hotdata client and ClickHouse version helpers, and lower the warning ceiling
+  to 78.
+- b51ddb9d: fix: apply source query settings to metric explorer, metric name, attribute, and Kubernetes facet lookups
+- c3928c77: fix: Fix table sorting for formula, group by, and multi-series metric aliases
+- 210f3e2c: chore: move to the zod 4 package (^4.6.6) while keeping the zod 3 API through
+  `zod/v3` imports. Schemas and validation behavior are unchanged.
+
 ## 0.36.1
 
 ### Patch Changes

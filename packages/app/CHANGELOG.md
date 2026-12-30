@@ -1,5 +1,65 @@
 # @hyperdx/app
 
+## 2.47.1
+
+### Patch Changes
+
+- b362d339: fix: show the date on every x-axis tick of time charts at daily granularity or
+  coarser, instead of repeating the time (e.g. `00:00:00`) after the first tick.
+  When a daily bucket doesn't start at midnight in the display time zone, the tick
+  shows the date and time.
+- 87d06601: feat: add a Hotdata backend option to the connection form (API URL, workspace
+  and database ids, API key) with a credentials test at `/hotdata-proxy/test`.
+- 27f86dcb: fix: `useClickhouseClient` no longer overrides the shared Hotdata connection
+  set with one that is empty until connections load, which sent chart and
+  search queries to the ClickHouse proxy (404).
+- 119c229c: fix: route Hotdata connection queries from the metadata singleton and other
+  non-hook clients through the Hotdata proxy. They previously hit the ClickHouse
+  proxy and failed with an empty `ClickHouseQueryError` (e.g. `DESCRIBE
+main.otel_logs` on the Logs source).
+- 6b1f54be: fix: queries issued before connections load wait for them, so Hotdata
+  connections are not sent to the ClickHouse proxy (404) during page load.
+- 5bd07d54: fix: run `apk upgrade` in the HyperDX image so it picks up Alpine security fixes
+  (OpenSSL, zlib) released after the Node and ClickHouse base images were built,
+  and bump Node from 22.23.4 to 22.23.5 in the image and `.nvmrc`.
+- b0da4e43: fix: load the inlined API in the Vercel function with explicit `.js` specifiers
+  and a traced-file fallback, so the API build and its dependencies are included
+  and found on Node 24+.
+- e4fe80a6: fix: limit failed password logins to 10 per email every 2 minutes
+- b51ddb9d: fix: apply source query settings to metric explorer, metric name, attribute, and Kubernetes facet lookups
+- c3928c77: fix: Fix table sorting for formula, group by, and multi-series metric aliases
+- 50595745: feat: run scheduled API tasks (`check-alerts`, `mongo-retention`) from Vercel
+  Cron or any scheduler through `/api/cron/[task]`, and receive OTLP as a Vercel
+  Python Function that loads into Hotdata.
+- 210f3e2c: chore: move to the zod 4 package (^4.6.6) while keeping the zod 3 API through
+  `zod/v3` imports. Schemas and validation behavior are unchanged.
+- Updated dependencies [b362d339]
+- Updated dependencies [2664b4c8]
+- Updated dependencies [a445a284]
+- Updated dependencies [61a81daa]
+- Updated dependencies [87d06601]
+- Updated dependencies [dfefb6bc]
+- Updated dependencies [c95f0dcf]
+- Updated dependencies [ae3949f8]
+- Updated dependencies [2d09f076]
+- Updated dependencies [304a8690]
+- Updated dependencies [41441ada]
+- Updated dependencies [6b1f54be]
+- Updated dependencies [5bd07d54]
+- Updated dependencies [c499769a]
+- Updated dependencies [b45ed58d]
+- Updated dependencies [e4fe80a6]
+- Updated dependencies [b51ddb9d]
+- Updated dependencies [3be2ea1b]
+- Updated dependencies [38757817]
+- Updated dependencies [70e8c5bd]
+- Updated dependencies [c3928c77]
+- Updated dependencies [50595745]
+- Updated dependencies [272a4610]
+- Updated dependencies [210f3e2c]
+  - @hyperdx/common-utils@0.36.2
+  - @hyperdx/api@2.47.1
+
 ## 2.47.0
 
 ### Minor Changes

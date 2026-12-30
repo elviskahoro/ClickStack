@@ -84,8 +84,6 @@ const rewriteCall = (
   }
 };
 
-const BARE_IDENT = /^[A-Za-z_][\w]*$/;
-
 export function rewriteForHotdata(sql: string): string {
   // Hide string literals behind placeholders so rewrites never touch them and
   // call arguments containing literals stay contiguous.
@@ -114,16 +112,6 @@ export function rewriteForHotdata(sql: string): string {
   // hotdata-cli#394: indexHint only steers MergeTree index use; it never
   // changes results, so it is always true here.
   t = rewriteCall(t, 'indexHint', 1, () => 'true');
-  // hotdata-cli#386: LIMIT n BY loses identifier case; quote bare names.
-  t = t.replace(
-    // oxlint-disable-next-line security/detect-unsafe-regex -- lazy bounded class followed by a lookahead; no catastrophic backtracking on SQL input
-    /\bLIMIT\s+(\d+)(\s+OFFSET\s+\d+)?\s+BY\s+([\w\s,."]+?)(?=\s+(?:SETTINGS|FORMAT|UNION|LIMIT|OFFSET)\b|\s*\)|\s*$|;)/gi,
-    (_m, n, off, cols: string) =>
-      `LIMIT ${n}${off ?? ''} BY ${cols
-        .split(',')
-        .map(c => (BARE_IDENT.test(c.trim()) ? `"${c.trim()}"` : c.trim()))
-        .join(', ')}`,
-  );
   // eslint-disable-next-line no-control-regex -- NUL marks a hidden string literal
   return t.replace(/\u0000(\d+)\u0000/g, (_m, i) => lits[Number(i)]);
 }

@@ -19,13 +19,13 @@ describe('rewriteForHotdata', () => {
       "WHERE (LogAttributes['k'] IS NOT NULL)",
     );
   });
-  it('quotes LIMIT BY identifiers', () => {
+  it('leaves LIMIT BY untouched (hotdata-cli#386 fixed upstream)', () => {
     expect(
       r(
         'SELECT a FROM t ORDER BY b LIMIT 1 BY ServiceName, SpanId SETTINGS x = 1',
       ),
     ).toBe(
-      'SELECT a FROM t ORDER BY b LIMIT 1 BY "ServiceName", "SpanId" SETTINGS x = 1',
+      'SELECT a FROM t ORDER BY b LIMIT 1 BY ServiceName, SpanId SETTINGS x = 1',
     );
     expect(r('SELECT a FROM t LIMIT 5')).toBe('SELECT a FROM t LIMIT 5');
   });

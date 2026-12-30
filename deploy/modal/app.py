@@ -91,6 +91,8 @@ node_image = (
         "yarn workspace @hyperdx/api build:vercel",
         "HDX_PREVIEW_INLINE_API=true yarn workspace @hyperdx/app build",
     )
+    # Modal mounts app.py at /root in containers; sibling imports must live there too.
+    .add_local_file(ROOT / "deploy/modal/mongo_env.py", "/root/mongo_env.py", copy=True)
     .env({"HDX_PREVIEW_INLINE_API": "true", "NODE_ENV": "production",
           "NODE_OPTIONS": "--experimental-require-module"})
 )
@@ -99,11 +101,13 @@ ingest_image = (
     modal.Image.debian_slim(python_version="3.14")
     .pip_install_from_requirements(str(ROOT / "requirements.txt"))
     .pip_install("fastapi[standard]")
+    .add_local_file(ROOT / "deploy/modal/mongo_env.py", "/root/mongo_env.py", copy=True)
     .add_local_dir(ROOT / "packages/hotdata-ingest/src", "/app/hotdata-ingest/src")
 )
 
 dumbodb_image = (
     modal.Image.from_registry("dolthub/dumbodb:0.9.2", add_python="3.14")
+    .add_local_file(ROOT / "deploy/modal/mongo_env.py", "/root/mongo_env.py", copy=True)
     .add_local_file(
         ROOT / "deploy/dumbodb/entrypoint.sh",
         "/usr/local/bin/clickstack-dumbodb-entrypoint.sh",

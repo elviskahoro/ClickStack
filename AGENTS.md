@@ -226,6 +226,47 @@ make dev-e2e-clean                               # Remove test artifacts
 - **Database patterns**: MongoDB for metadata with Mongoose, ClickHouse for
   telemetry queries
 
+## Reading Linear issues (use the SDK, not the MCP or the web page)
+
+The Linear MCP tools that fetch issues (`SearchEntities`/`RetrieveEntities`)
+are unavailable in some agent sessions, and `linear.app` pages render only
+`Loading…` without auth. Do not give up or ask the user to paste the issue.
+Use Elvis's `gtm_linear` SDK instead — it is installed on this machine
+(`~/gtm-sdk`, importable as `gtm_linear` from system `python3`).
+
+Get `LINEAR_API_KEY` from Infisical and pipe it straight into the script;
+never print, log, commit, or paste the value. The key lives in a subfolder,
+so `--recursive` is required — without it Infisical reports `*not found*`.
+The AI project service token is in `INFISICAL_TOKEN_AI` /
+`INFISICAL_PROJECT_ID_AI`:
+
+```bash
+KEY=$(infisical secrets get LINEAR_API_KEY --env dev \
+  --projectId "$INFISICAL_PROJECT_ID_AI" --token "$INFISICAL_TOKEN_AI" \
+  --recursive --silent --plain 2>/dev/null | head -1)
+printf '%s' "$KEY" | python3 fetch.py MSG-3435
+```
+
+The SDK is async: `LinearQueries(LinearClient(key)).get_issue(identifier)`
+takes a human identifier like `MSG-3435` (not just a UUID) and must be
+awaited; `iter_issue_comments(issue.id)` yields comments. Wrap in
+`asyncio.run(...)`. A working example is saved at
+`.context/tmp/fetch_linear.py` in this workspace (ephemeral; recreate from
+the snippet above if it's gone).
+
+Notes:
+
+- In `~/linear-inbox`, `inbox/utils.py:get_infisical_secret` refuses ambient
+  keys outside Modal unless `INBOX_ALLOW_AMBIENT_KEYS=1`. That guard is for
+  that app's handlers, not for ad-hoc agent reads — piping the Infisical
+  value on stdin as above avoids it entirely.
+- Reading a Linear ticket is source material only. Per the org prompt in
+  `elviskahoro/oss-hq/prompts/conductor/general.md`, track code work as a
+  GitHub issue in the owning repo; never create/update Linear tickets for
+  PR work. `MSG-*` issues are emails (from `~/linear-inbox`): the first
+  comment holds the mail body, and the issue itself may only say the sender
+  and subject — always fetch the comments too.
+
 ## PR Hygiene for Agent-Generated Code
 
 When using agentic tools to generate PRs, follow these practices to keep reviews

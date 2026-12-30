@@ -56,7 +56,7 @@ export const connectDB = async (options?: mongoose.ConnectOptions) => {
   // breadcrumbs for future greppers: aws4 is included as a dependency of the api so that
   // users can use AWS auth in their mongo connection string here, e.g.
   // mongodb+srv://blahblah...mongodb.net/hyperdx?authSource=%24external&authMechanism=MONGODB-AWS
-  if (config.MONGO_URI == null) {
+  if (config.MONGO_URI == null || config.MONGO_URI.trim() === '') {
     throw new Error('MONGO_URI is not set');
   }
   await mongoose.connect(config.MONGO_URI, {
@@ -117,6 +117,7 @@ export const connectDBWithRetry = async (
       const errName = err instanceof Error ? err.name : '';
       if (
         config.MONGO_URI == null ||
+        config.MONGO_URI.trim() === '' ||
         errName === 'MongoParseError' ||
         errName === 'MongoInvalidArgumentError' ||
         attempt >= maxAttempts

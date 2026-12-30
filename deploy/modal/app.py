@@ -11,6 +11,8 @@ from pathlib import Path
 
 import modal
 
+from mongo_env import resolve_mongo_uri
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 IGNORE = ["**/node_modules", "**/.next", "**/build", "**/dist", ".git", ".context", "**/__pycache__"]
 
@@ -43,12 +45,9 @@ def resolve_env() -> dict:
     import os
 
     env = dict(os.environ)
-    uri = env.get("MONGO_URI", "")
-    if "{ADDR}" in uri:
-        addr = _dumbodb_address()
-        if not addr:
-            raise RuntimeError("DumboDB address unavailable")
-        env["MONGO_URI"] = uri.replace("{ADDR}", addr)
+    template = env.get("MONGO_URI", "")
+    addr = _dumbodb_address() if "{ADDR}" in template else None
+    env["MONGO_URI"] = resolve_mongo_uri(template, addr)
     return env
 
 def _exit_when_dumbodb_moves(env: dict, interval_s: float = 10.0) -> None:

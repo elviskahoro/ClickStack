@@ -101,4 +101,15 @@ describe('connectDBWithRetry', () => {
     expect(connectSpy).not.toHaveBeenCalled();
     expect(mockCounterAdd).not.toHaveBeenCalled();
   });
+
+  it('does not retry when MONGO_URI is blank (config error)', async () => {
+    mockConfig.MONGO_URI = '   ';
+
+    await expect(connectDBWithRetry(undefined, fastRetry)).rejects.toThrow(
+      'MONGO_URI is not set',
+    );
+
+    expect(connectSpy).not.toHaveBeenCalled();
+    expect(mockCounterAdd).not.toHaveBeenCalled();
+  });
 });
